@@ -101,6 +101,7 @@ export function createWebhookRouter() {
     const env = loadEnv();
     const body = (req.body ?? {}) as Record<string, unknown>;
     const events = extractInstagramWebhookEvents(body, env.META_IG_USER_ID);
+    console.log(`[Webhook POST] object=${String(body.object)} parsedEvents=${events.length}`);
 
     // Respond 200 immediately; enqueue asynchronously.
     res.status(200).json({ received: true, queued: events.length });

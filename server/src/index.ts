@@ -5,6 +5,8 @@ import { loadEnv } from './config/env.js';
 import type { RequestWithRawBody } from './middleware/verifyMetaSignature.js';
 import { JobWorker } from './queue/worker.js';
 import { createWebhookRouter } from './routes/webhooks.js';
+import { ensureDefaultRules } from './seed/seedRules.js';
+import { CommentPoller } from './services/meta/commentPoller.js';
 
 export function createApp() {
   const app = express();
@@ -29,11 +31,17 @@ export function createApp() {
 async function start() {
   const env = loadEnv();
   const worker = new JobWorker();
+  const poller = new CommentPoller();
 
   if (env.MONGODB_URI) {
     await connectDatabase(env.MONGODB_URI);
     console.log('Connected to MongoDB');
+    const seeded = await ensureDefaultRules();
+    if (seeded > 0) {
+      console.log(`Seeded ${seeded} default Apex JEE keyword rule(s).`);
+    }
     worker.start();
+    poller.start(env.COMMENT_POLL_INTERVAL_MINUTES);
   } else {
     console.warn('MONGODB_URI is not set; running without database connection or job worker.');
   }
@@ -45,6 +53,7 @@ async function start() {
 
   const shutdown = () => {
     worker.stop();
+    poller.stop();
     server.close(() => process.exit(0));
   };
   process.on('SIGINT', shutdown);

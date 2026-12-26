@@ -39,6 +39,7 @@ export function metaSignatureMiddleware(req: RequestWithRawBody, res: Response, 
   const env = loadEnv();
   const sig = req.header('x-hub-signature-256');
   if (!verifyMetaSignature(req.rawBody, sig, env.META_APP_SECRET)) {
+    console.warn('[Webhook 401] Signature verification failed. Header present:', Boolean(sig));
     res.status(401).json({ error: 'Invalid X-Hub-Signature-256' });
     return;
   }
