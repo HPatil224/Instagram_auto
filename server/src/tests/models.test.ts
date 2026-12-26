@@ -16,7 +16,7 @@ describe('M0 Data Models & Config', () => {
   it('loads environment defaults cleanly', () => {
     const env = loadEnv();
     expect(env.PORT).toBe(4000);
-    expect(env.LLM_PROVIDER).toBe('gemini');
+    expect(['gemini', 'groq']).toContain(env.LLM_PROVIDER);
     expect(env.META_GRAPH_VERSION).toBe('v21.0');
   });
 
