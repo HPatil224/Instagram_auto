@@ -3,6 +3,9 @@ import { Types } from 'mongoose';
 import { Conversation, KnowledgeEntry, Lead, Message } from '../models/index.js';
 import { isWithin24Hours, processDmJob } from '../processors/dmProcessor.js';
 import { buildCoachingSystemPrompt, parseStructuredLlmJson } from '../services/llm/index.js';
+import * as enqueueModule from '../queue/enqueue.js';
+import * as messagingModule from '../services/meta/messaging.js';
+import { DmPoller } from '../services/meta/dmPoller.js';
 
 describe('M3 LLM, Knowledge Base, Lead Capture & Handoff', () => {
   afterEach(() => {
@@ -138,5 +141,56 @@ describe('M3 LLM, Knowledge Base, Lead Capture & Handoff', () => {
 
     expect(res).toEqual({ created: true, replied: false, pausedReason: 'manual_reply' });
     expect(sendDmMock).not.toHaveBeenCalled();
+  });
+
+  it('DmPoller skips empty-text events and stops at own account reply', async () => {
+    process.env.META_IG_USER_ID = '17841425553705893';
+    process.env.META_ACCESS_TOKEN = 'test_tok';
+
+    vi.spyOn(messagingModule, 'fetchInstagramConversations').mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      data: {
+        data: [
+          {
+            id: 'thread_1',
+            messages: {
+              data: [
+                {
+                  id: 'm_empty',
+                  message: '',
+                  from: { id: 'cust_1', username: 'rohan' },
+                  created_time: new Date().toISOString(),
+                },
+                {
+                  id: 'm_real',
+                  message: 'My name is Rohan Kulkarni',
+                  from: { id: 'cust_1', username: 'rohan' },
+                  created_time: new Date().toISOString(),
+                },
+                {
+                  id: 'm_own',
+                  message: 'Previous bot reply',
+                  from: { id: '17841425553705893', username: 'apex_jee_academy' },
+                  created_time: new Date().toISOString(),
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+
+    const enqueueSpy = vi.spyOn(enqueueModule, 'enqueueIdempotentJob').mockResolvedValue(true);
+    const poller = new DmPoller();
+    const count = await poller.pollOnce();
+
+    expect(count).toBe(1);
+    expect(enqueueSpy).toHaveBeenCalledTimes(1);
+    expect(enqueueSpy).toHaveBeenCalledWith(
+      'PROCESS_DM',
+      'dm:m_real',
+      expect.objectContaining({ text: 'My name is Rohan Kulkarni' })
+    );
   });
 });

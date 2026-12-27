@@ -38,20 +38,30 @@ export class DmPoller {
 
       for (const conv of res.data.data) {
         const messages = conv.messages?.data ?? [];
-        // Only inspect the latest message from each conversation so we don't reply to old turns
-        const latest = messages[0];
-        if (!latest?.id || typeof latest.message !== 'string' || !latest.message.trim()) continue;
-        if (!latest.from?.id || latest.from.id === env.META_IG_USER_ID) continue;
+        // Meta returns newest-first; collect unread/unreplied inbound text messages until we hit our own reply.
+        // Skip empty-text events (e.g. link previews/attachments) so they don't shadow a real text DM.
+        const pendingInbound: typeof messages = [];
+        for (const msg of messages) {
+          if (msg.from?.id === env.META_IG_USER_ID) break;
+          if (!msg.id || !msg.from?.id) continue;
+          if (typeof msg.message !== 'string' || !msg.message.trim()) continue;
+          pendingInbound.push(msg);
+        }
 
-        const ts = latest.created_time ? Date.parse(latest.created_time) : Date.now();
-        const added = await enqueueIdempotentJob('PROCESS_DM', `dm:${latest.id}`, {
-          mid: latest.id,
-          senderId: latest.from.id,
-          senderUsername: latest.from.username,
-          text: latest.message,
-          timestamp: Number.isNaN(ts) ? Date.now() : ts,
-        });
-        if (added) enqueued += 1;
+        // Enqueue oldest-first so multi-part messages keep natural order
+        for (const msg of pendingInbound.reverse()) {
+          const ts = msg.created_time ? Date.parse(msg.created_time) : Date.now();
+          if (!Number.isNaN(ts) && Date.now() - ts > 24 * 60 * 60 * 1000) continue;
+
+          const added = await enqueueIdempotentJob('PROCESS_DM', `dm:${msg.id}`, {
+            mid: msg.id,
+            senderId: msg.from!.id!,
+            senderUsername: msg.from!.username,
+            text: msg.message!,
+            timestamp: Number.isNaN(ts) ? Date.now() : ts,
+          });
+          if (added) enqueued += 1;
+        }
       }
 
       if (enqueued > 0) {
