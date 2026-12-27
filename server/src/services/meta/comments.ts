@@ -36,8 +36,9 @@ export async function sendPrivateReplyForComment(
   client = new MetaGraphClient()
 ): Promise<MetaApiResult<{ recipient_id?: string; message_id?: string }>> {
   const env = loadEnv();
+  const targetNode = env.META_IG_USER_ID || env.META_PAGE_ID;
   const res = await client.request<{ recipient_id?: string; message_id?: string }>(
-    `${env.META_PAGE_ID}/messages`,
+    `${targetNode}/messages`,
     {
       method: 'POST',
       body: {

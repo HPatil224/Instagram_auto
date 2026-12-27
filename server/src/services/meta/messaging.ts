@@ -8,8 +8,9 @@ export async function sendInstagramDm(
   client = new MetaGraphClient()
 ): Promise<MetaApiResult<{ recipient_id?: string; message_id?: string }>> {
   const env = loadEnv();
+  const targetNode = env.META_IG_USER_ID || env.META_PAGE_ID;
   const res = await client.request<{ recipient_id?: string; message_id?: string }>(
-    `${env.META_PAGE_ID}/messages`,
+    `${targetNode}/messages`,
     {
       method: 'POST',
       body: {
@@ -35,10 +36,10 @@ export interface PolledConversation {
 }
 
 export async function fetchInstagramConversations(
-  pageId: string,
+  igUserOrPageId: string,
   client = new MetaGraphClient()
 ): Promise<MetaApiResult<{ data?: PolledConversation[] }>> {
-  return client.request<{ data?: PolledConversation[] }>(`${pageId}/conversations`, {
+  return client.request<{ data?: PolledConversation[] }>(`${igUserOrPageId}/conversations`, {
     query: {
       platform: 'instagram',
       fields: 'id,messages.limit(5){id,message,from,created_time}',

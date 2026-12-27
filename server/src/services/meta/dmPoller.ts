@@ -25,12 +25,12 @@ export class DmPoller {
   async pollOnce(): Promise<number> {
     if (this.inFlight) return 0;
     const env = loadEnv();
-    if (!env.META_PAGE_ID || !env.META_IG_USER_ID || !env.META_ACCESS_TOKEN) return 0;
+    if (!env.META_IG_USER_ID || !env.META_ACCESS_TOKEN) return 0;
 
     this.inFlight = true;
     let enqueued = 0;
     try {
-      const res = await fetchInstagramConversations(env.META_PAGE_ID);
+      const res = await fetchInstagramConversations(env.META_IG_USER_ID);
       if (!res.ok || !res.data?.data) {
         console.warn('[DmPoller] Failed to fetch conversations:', res.error);
         return 0;
