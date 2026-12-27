@@ -12,10 +12,18 @@ export interface DmJobPayload {
   senderId: string;
   senderUsername?: string;
   text: string;
+  contextType?: 'dm' | 'story_reply' | 'postback' | 'quick_reply';
   timestamp?: number;
 }
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+
+const QUICK_REPLY_CHIPS = [
+  { title: 'Target Fees', payload: 'What are the Target batch fees?' },
+  { title: 'Class Timings', payload: 'What are the class timings?' },
+  { title: 'Scholarship Test', payload: 'Tell me about ASAT scholarship' },
+  { title: 'Talk to Counselor', payload: 'I want to speak with a human counselor' },
+];
 
 export function isWithin24Hours(lastUserMessageAt?: Date | string, now = new Date()): boolean {
   if (!lastUserMessageAt) return false;
@@ -77,6 +85,7 @@ export async function processDmJob(
         direction: 'inbound',
         senderType: 'user',
         text: payload.text,
+        contextType: payload.contextType ?? 'dm',
         status: 'sent',
       });
       inboundMsgId = createdDoc._id;
@@ -119,10 +128,14 @@ export async function processDmJob(
 
   const systemPrompt = buildCoachingSystemPrompt(kbEntries);
   const llm = deps.getLlmProvider();
+  const promptInput =
+    payload.contextType === 'story_reply'
+      ? `[Context: User replied to or mentioned @apex_jee_academy in an Instagram Story] ${payload.text}`
+      : payload.text;
   const structured = await llm.generateStructuredReply({
     systemPrompt,
     history,
-    userMessage: payload.text,
+    userMessage: promptInput,
   });
 
   // Upsert Lead if any contact/interest fields were extracted
@@ -153,7 +166,12 @@ export async function processDmJob(
     return { created: true, replied: false, pausedReason: freshConv.pauseReason ?? 'paused' };
   }
 
-  const sendRes = await deps.sendDm(payload.senderId, structured.reply);
+  const sendRes = await deps.sendDm(
+    payload.senderId,
+    structured.reply,
+    undefined,
+    structured.needs_human ? undefined : QUICK_REPLY_CHIPS
+  );
   await Message.create({
     conversationId: conversation._id,
     ...(sendRes.data?.message_id ? { mid: sendRes.data.message_id } : {}),

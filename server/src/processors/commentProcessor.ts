@@ -1,5 +1,9 @@
-import { CommentEvent, Conversation, Message } from '../models/index.js';
-import { sendPrivateReplyForComment, sendPublicCommentReply } from '../services/meta/comments.js';
+import { CommentEvent, Conversation, Message, SpamRuleConfig } from '../models/index.js';
+import {
+  hideInstagramComment,
+  sendPrivateReplyForComment,
+  sendPublicCommentReply,
+} from '../services/meta/comments.js';
 import { findMatchingRule, pickPublicReplyTemplate } from '../services/ruleMatcher.js';
 
 export interface CommentJobPayload {
@@ -22,14 +26,37 @@ export function isWithinSevenDays(createdAt?: Date | string, now = new Date()): 
   return now.getTime() - ts <= SEVEN_DAYS_MS;
 }
 
+export async function isSpamComment(text: string): Promise<boolean> {
+  const cfg = await SpamRuleConfig.findOne({ key: 'default' }).lean();
+  if (!cfg || !cfg.enabled || cfg.blockedTerms.length === 0) return false;
+  const lower = text.toLowerCase();
+  return cfg.blockedTerms.some((term) => {
+    const clean = term.trim().toLowerCase();
+    return clean.length > 0 && lower.includes(clean);
+  });
+}
+
+export interface CommentProcessorDeps {
+  findMatchingRule: typeof findMatchingRule;
+  sendPublicCommentReply: typeof sendPublicCommentReply;
+  sendPrivateReplyForComment: typeof sendPrivateReplyForComment;
+  hideInstagramComment: typeof hideInstagramComment;
+  isSpamComment: typeof isSpamComment;
+}
+
+const defaultCommentDeps: CommentProcessorDeps = {
+  findMatchingRule,
+  sendPublicCommentReply,
+  sendPrivateReplyForComment,
+  hideInstagramComment,
+  isSpamComment,
+};
+
 export async function processCommentJob(
   payload: CommentJobPayload,
-  deps = {
-    findMatchingRule,
-    sendPublicCommentReply,
-    sendPrivateReplyForComment,
-  }
-): Promise<{ created: boolean; matched: boolean }> {
+  deps: Partial<CommentProcessorDeps> = {}
+): Promise<{ created: boolean; matched: boolean; spamHidden?: boolean }> {
+  const resolved = { ...defaultCommentDeps, ...deps };
   const commentDate = payload.commentCreatedAt ? new Date(payload.commentCreatedAt) : undefined;
 
   let eventDoc;
@@ -59,6 +86,23 @@ export async function processCommentJob(
     `[Comment Logged] commentId=${payload.commentId} source=${payload.source} from=${payload.fromUsername ?? payload.fromId} text=${JSON.stringify(payload.text)}`
   );
 
+  // Auto-moderate spam comments before keyword matching
+  if (await resolved.isSpamComment(payload.text)) {
+    const hideRes = await resolved.hideInstagramComment(payload.commentId, true);
+    await CommentEvent.updateOne(
+      { _id: eventDoc._id },
+      {
+        $set: {
+          spamFlagged: true,
+          moderationStatus: hideRes.ok ? 'hidden' : 'visible',
+          publicReplyStatus: 'skipped',
+          privateReplyStatus: 'skipped',
+        },
+      }
+    );
+    return { created: true, matched: false, spamHidden: hideRes.ok };
+  }
+
   // Ignore replies to comments if parentId is present and non-zero
   if (payload.parentId && payload.parentId !== '0') {
     await CommentEvent.updateOne(
@@ -68,7 +112,7 @@ export async function processCommentJob(
     return { created: true, matched: false };
   }
 
-  const rule = await deps.findMatchingRule(payload.text, payload.mediaId);
+  const rule = await resolved.findMatchingRule(payload.text, payload.mediaId);
   if (!rule) {
     await CommentEvent.updateOne(
       { _id: eventDoc._id },
@@ -78,12 +122,12 @@ export async function processCommentJob(
   }
 
   const publicReplyText = pickPublicReplyTemplate(rule);
-  const publicRes = await deps.sendPublicCommentReply(payload.commentId, publicReplyText);
+  const publicRes = await resolved.sendPublicCommentReply(payload.commentId, publicReplyText);
   const publicStatus = publicRes.ok ? 'sent' : 'failed';
 
   let privateStatus: 'sent' | 'skipped' | 'failed' = 'skipped';
   if (isWithinSevenDays(commentDate)) {
-    const privateRes = await deps.sendPrivateReplyForComment(payload.commentId, rule.privateReplyText);
+    const privateRes = await resolved.sendPrivateReplyForComment(payload.commentId, rule.privateReplyText);
     privateStatus = privateRes.ok ? 'sent' : 'failed';
 
     if (privateRes.ok && privateRes.data?.recipient_id) {

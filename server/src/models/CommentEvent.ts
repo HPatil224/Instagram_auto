@@ -13,6 +13,8 @@ export interface ICommentEvent extends Document {
   matchedRuleId?: Types.ObjectId;
   publicReplyStatus: ReplySendStatus;
   privateReplyStatus: ReplySendStatus;
+  moderationStatus: 'visible' | 'hidden' | 'deleted';
+  spamFlagged: boolean;
   commentCreatedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -38,6 +40,13 @@ const commentEventSchema = new Schema<ICommentEvent>(
       enum: ['pending', 'sent', 'skipped', 'failed'],
       default: 'pending',
     },
+    moderationStatus: {
+      type: String,
+      enum: ['visible', 'hidden', 'deleted'],
+      default: 'visible',
+      index: true,
+    },
+    spamFlagged: { type: Boolean, default: false, index: true },
     commentCreatedAt: { type: Date },
   },
   { timestamps: true }

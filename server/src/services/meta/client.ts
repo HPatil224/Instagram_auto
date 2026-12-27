@@ -20,7 +20,11 @@ export class MetaGraphClient {
 
   async request<T = Record<string, unknown>>(
     path: string,
-    options: { method?: 'GET' | 'POST'; query?: Record<string, string>; body?: Record<string, unknown> } = {}
+    options: {
+      method?: 'GET' | 'POST' | 'DELETE';
+      query?: Record<string, string>;
+      body?: Record<string, unknown>;
+    } = {}
   ): Promise<MetaApiResult<T>> {
     const method = options.method ?? 'GET';
     const url = new URL(`${this.baseUrl}/${path.replace(/^\//, '')}`);

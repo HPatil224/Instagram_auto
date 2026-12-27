@@ -8,8 +8,11 @@ import { globalErrorHandler, notFoundHandler } from './middleware/errorHandler.j
 import { requireAuth } from './middleware/requireAuth.js';
 import type { RequestWithRawBody } from './middleware/verifyMetaSignature.js';
 import { JobWorker } from './queue/worker.js';
+import { createAnalyticsRouter } from './routes/analytics.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createAutomationRouter } from './routes/automation.js';
 import { createChatsRouter } from './routes/chats.js';
+import { createCommentsRouter } from './routes/comments.js';
 import { createLeadsRouter } from './routes/leads.js';
 import { createLogsRouter } from './routes/logs.js';
 import { createPostsRouter } from './routes/posts.js';
@@ -44,6 +47,9 @@ export function createApp() {
   app.use('/api', requireAuth, createRulesRouter());
   app.use('/api', requireAuth, createPostsRouter());
   app.use('/api', requireAuth, createLogsRouter());
+  app.use('/api', requireAuth, createAnalyticsRouter());
+  app.use('/api', requireAuth, createCommentsRouter());
+  app.use('/api', requireAuth, createAutomationRouter());
 
   // Serve built React frontend in production when client/dist exists
   const clientDist = path.resolve(process.cwd(), '../client/dist');

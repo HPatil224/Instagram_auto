@@ -1,4 +1,4 @@
-import { KeywordRule } from '../models/index.js';
+import { KeywordRule, SpamRuleConfig } from '../models/index.js';
 
 export const DEFAULT_APEX_JEE_RULES = [
   {
@@ -38,6 +38,10 @@ export async function ensureDefaultRules(): Promise<number> {
       await KeywordRule.create(rule);
       created += 1;
     }
+  }
+  const spamCfg = await SpamRuleConfig.findOne({ key: 'default' });
+  if (!spamCfg) {
+    await SpamRuleConfig.create({ key: 'default' });
   }
   return created;
 }

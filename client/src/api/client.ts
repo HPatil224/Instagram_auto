@@ -1,16 +1,21 @@
 import type {
+  AnalyticsResponse,
   ChatItem,
+  CommentEventItem,
   DeliveryActionType,
   DeliveryLogItem,
+  IceBreakerItem,
   JobItem,
   KeywordRuleItem,
   KnowledgeEntryItem,
   LeadItem,
   LeadStatus,
   MessageItem,
+  PersistentMenuItem,
   PostMediaItem,
   PublishPostType,
   ScheduledPostItem,
+  SpamShieldConfig,
 } from '../types';
 
 const TOKEN_KEY = 'apex_admin_jwt';
@@ -179,6 +184,65 @@ export const api = {
   retryJob(id: string) {
     return apiFetch<{ job: JobItem }>(`/api/jobs/${id}/retry`, {
       method: 'POST',
+    });
+  },
+  getAnalytics() {
+    return apiFetch<AnalyticsResponse>('/api/analytics');
+  },
+  getComments(filter: 'all' | 'matched' | 'spam' | 'hidden' = 'all') {
+    return apiFetch<{ comments: CommentEventItem[] }>(`/api/comments?filter=${filter}`);
+  },
+  syncComments() {
+    return apiFetch<{ synced: boolean; enqueued: number }>('/api/comments/sync', {
+      method: 'POST',
+    });
+  },
+  hideComment(commentId: string, hide: boolean) {
+    return apiFetch<{ ok: boolean; comment: CommentEventItem | null }>(
+      `/api/comments/${commentId}/hide`,
+      { method: 'POST', body: JSON.stringify({ hide }) }
+    );
+  },
+  deleteComment(commentId: string) {
+    return apiFetch<{ ok: boolean; comment: CommentEventItem | null }>(`/api/comments/${commentId}`, {
+      method: 'DELETE',
+    });
+  },
+  replyToComment(commentId: string, message: string) {
+    return apiFetch<{ ok: boolean; replyId?: string }>(`/api/comments/${commentId}/reply`, {
+      method: 'POST',
+      body: JSON.stringify({ message }),
+    });
+  },
+  getMessengerProfile() {
+    return apiFetch<{ iceBreakers: IceBreakerItem[]; persistentMenu: PersistentMenuItem[] }>(
+      '/api/automation/messenger-profile'
+    );
+  },
+  saveIceBreakers(items: IceBreakerItem[]) {
+    return apiFetch<{ ok: boolean; iceBreakers: IceBreakerItem[] }>('/api/automation/ice-breakers', {
+      method: 'PUT',
+      body: JSON.stringify({ items }),
+    });
+  },
+  clearIceBreakers() {
+    return apiFetch<{ ok: boolean }>('/api/automation/ice-breakers', {
+      method: 'DELETE',
+    });
+  },
+  savePersistentMenu(items: PersistentMenuItem[]) {
+    return apiFetch<{ ok: boolean; persistentMenu: PersistentMenuItem[] }>(
+      '/api/automation/persistent-menu',
+      { method: 'PUT', body: JSON.stringify({ items }) }
+    );
+  },
+  getSpamShield() {
+    return apiFetch<{ config: SpamShieldConfig }>('/api/automation/spam-shield');
+  },
+  saveSpamShield(config: SpamShieldConfig) {
+    return apiFetch<{ config: SpamShieldConfig }>('/api/automation/spam-shield', {
+      method: 'PUT',
+      body: JSON.stringify(config),
     });
   },
 };

@@ -353,6 +353,9 @@ export function ChatsView({ selectedChatId, onSelectChat }: ChatsViewProps) {
                             {isInbound ? 'Student' : isHuman ? 'Counselor' : 'Apex AI'}
                           </span>
                           {m.replyToCommentId && <span>· Comment DM</span>}
+                          {m.contextType && m.contextType !== 'dm' && (
+                            <span>· {m.contextType.replace('_', ' ')}</span>
+                          )}
                           {m.status === 'failed' && (
                             <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-rose-200 font-semibold">
                               Delivery Failed

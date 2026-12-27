@@ -38,6 +38,7 @@ export interface MessageItem {
   senderType: 'user' | 'bot' | 'human';
   text: string;
   replyToCommentId?: string;
+  contextType?: 'dm' | 'story_reply' | 'postback' | 'quick_reply';
   status: 'pending' | 'sent' | 'failed';
   createdAt: string;
 }
@@ -111,5 +112,77 @@ export interface JobItem {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface CommentEventItem {
+  _id: string;
+  commentId: string;
+  mediaId: string;
+  fromId: string;
+  fromUsername?: string;
+  text: string;
+  source: 'webhook' | 'poll';
+  matchedRuleId?: { _id: string; name: string } | null;
+  publicReplyStatus: string;
+  privateReplyStatus: string;
+  moderationStatus: 'visible' | 'hidden' | 'deleted';
+  spamFlagged: boolean;
+  createdAt: string;
+}
+
+export interface IceBreakerItem {
+  question: string;
+  payload: string;
+}
+
+export interface PersistentMenuItem {
+  type: 'postback' | 'web_url';
+  title: string;
+  payload?: string;
+  url?: string;
+}
+
+export interface SpamShieldConfig {
+  enabled: boolean;
+  blockedTerms: string[];
+}
+
+export interface AnalyticsResponse {
+  instagram: {
+    profile: {
+      id: string;
+      username?: string;
+      followers_count?: number;
+      follows_count?: number;
+      media_count?: number;
+    } | null;
+    media: Array<{
+      id: string;
+      caption?: string;
+      media_type?: string;
+      media_url?: string;
+      thumbnail_url?: string;
+      permalink?: string;
+      timestamp?: string;
+      like_count?: number;
+      comments_count?: number;
+    }>;
+    stories: Array<{ id: string; media_type?: string; media_url?: string; timestamp?: string }>;
+    tags: Array<{ id: string; caption?: string; username?: string; permalink?: string; timestamp?: string }>;
+    accountInsights: Record<string, number> | null;
+    insightsError: string | null;
+  };
+  funnel: {
+    commentsTotal: number;
+    commentsMatched: number;
+    commentsSpamHidden: number;
+    conversationsTotal: number;
+    dmsInbound: number;
+    dmsOutboundSent: number;
+    leadsTotal: number;
+    leadsEnrolled: number;
+    postsPublished: number;
+  };
+}
+
 
 

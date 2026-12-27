@@ -5,7 +5,10 @@ export type DeliveryActionType =
   | 'PRIVATE_REPLY'
   | 'SEND_DM'
   | 'CREATE_CONTAINER'
-  | 'PUBLISH_MEDIA';
+  | 'PUBLISH_MEDIA'
+  | 'HIDE_COMMENT'
+  | 'DELETE_COMMENT'
+  | 'SET_MESSENGER_PROFILE';
 
 export interface IDeliveryLog extends Document {
   actionType: DeliveryActionType;
@@ -22,7 +25,16 @@ const deliveryLogSchema = new Schema<IDeliveryLog>(
   {
     actionType: {
       type: String,
-      enum: ['PUBLIC_REPLY', 'PRIVATE_REPLY', 'SEND_DM', 'CREATE_CONTAINER', 'PUBLISH_MEDIA'],
+      enum: [
+        'PUBLIC_REPLY',
+        'PRIVATE_REPLY',
+        'SEND_DM',
+        'CREATE_CONTAINER',
+        'PUBLISH_MEDIA',
+        'HIDE_COMMENT',
+        'DELETE_COMMENT',
+        'SET_MESSENGER_PROFILE',
+      ],
       required: true,
       index: true,
     },

@@ -7,6 +7,7 @@ export interface IMessage extends Document {
   senderType: 'user' | 'bot' | 'human';
   text: string;
   replyToCommentId?: string;
+  contextType?: 'dm' | 'story_reply' | 'postback' | 'quick_reply';
   status: 'pending' | 'sent' | 'failed';
   createdAt: Date;
   updatedAt: Date;
@@ -20,6 +21,11 @@ const messageSchema = new Schema<IMessage>(
     senderType: { type: String, enum: ['user', 'bot', 'human'], required: true },
     text: { type: String, required: true },
     replyToCommentId: { type: String },
+    contextType: {
+      type: String,
+      enum: ['dm', 'story_reply', 'postback', 'quick_reply'],
+      default: 'dm',
+    },
     status: { type: String, enum: ['pending', 'sent', 'failed'], default: 'pending' },
   },
   { timestamps: true }

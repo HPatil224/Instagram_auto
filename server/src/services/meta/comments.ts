@@ -74,3 +74,27 @@ export async function fetchRecentMediaComments(
     },
   });
 }
+
+export async function hideInstagramComment(
+  commentId: string,
+  hide: boolean,
+  client = new MetaGraphClient()
+): Promise<MetaApiResult<{ success?: boolean }>> {
+  const res = await client.request<{ success?: boolean }>(`${commentId}`, {
+    method: 'POST',
+    query: { hide: hide ? 'true' : 'false' },
+  });
+  await recordDeliveryLog('HIDE_COMMENT', commentId, res as MetaApiResult<Record<string, unknown>>);
+  return res;
+}
+
+export async function deleteInstagramComment(
+  commentId: string,
+  client = new MetaGraphClient()
+): Promise<MetaApiResult<{ success?: boolean }>> {
+  const res = await client.request<{ success?: boolean }>(`${commentId}`, {
+    method: 'DELETE',
+  });
+  await recordDeliveryLog('DELETE_COMMENT', commentId, res as MetaApiResult<Record<string, unknown>>);
+  return res;
+}

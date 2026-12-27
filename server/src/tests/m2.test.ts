@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Types } from 'mongoose';
-import { CommentEvent, KeywordRule, type IKeywordRule } from '../models/index.js';
+import { CommentEvent, KeywordRule, SpamRuleConfig, type IKeywordRule } from '../models/index.js';
 import { isWithinSevenDays, processCommentJob } from '../processors/commentProcessor.js';
 import { matchKeywordRule } from '../services/ruleMatcher.js';
 
@@ -41,6 +41,9 @@ describe('M2 Keyword Rules, Public/Private Reply & Idempotency', () => {
 
   it('sends exactly 1 public reply and 1 private reply, and sends nothing on replay', async () => {
     const rule = makeRule({ _id: new Types.ObjectId() });
+    vi.spyOn(SpamRuleConfig, 'findOne').mockReturnValue({
+      lean: vi.fn().mockResolvedValue(null),
+    } as never);
     const createSpy = vi
       .spyOn(CommentEvent, 'create')
       .mockResolvedValueOnce({ _id: new Types.ObjectId() } as never)
@@ -88,6 +91,9 @@ describe('M2 Keyword Rules, Public/Private Reply & Idempotency', () => {
 
   it('skips private reply when comment is older than 7 days', async () => {
     const rule = makeRule({ _id: new Types.ObjectId() });
+    vi.spyOn(SpamRuleConfig, 'findOne').mockReturnValue({
+      lean: vi.fn().mockResolvedValue(null),
+    } as never);
     vi.spyOn(CommentEvent, 'create').mockResolvedValueOnce({ _id: new Types.ObjectId() } as never);
     const updateSpy = vi.spyOn(CommentEvent, 'updateOne').mockResolvedValue({} as never);
 

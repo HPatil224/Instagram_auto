@@ -7,9 +7,14 @@ Full-stack Instagram automation platform built exclusively on the **official Met
 ## Features
 1. **Comment-to-DM Automation:** Detects keyword comments on posts & Reels (via signed webhooks + `CommentPoller` fallback), posts **1 public reply**, and sends **1 private reply DM** within Meta's 7-day window.
 2. **Multi-Turn AI DM Assistant & Lead Capture:** Swappable `LlmProvider` (`GroqProvider` / `GeminiProvider`) strictly grounded in the `KnowledgeEntry` database, returning Zod-validated `{ reply, lead, needs_human }`, enforcing Meta's 24-hour window, and saving leads (`name`, `phone`, `email`, `interest`).
-3. **Human Takeover & Apex Studio Dashboard:** JWT-protected React + Tailwind workspace (**Inbox**, **Leads**, **Studio**, **Playbook**, **Logs**) with live pause/resume per conversation and manual DM replies that automatically pause the bot.
+3. **Human Takeover & Apex Studio Dashboard:** JWT-protected React + Tailwind workspace (**Inbox**, **Leads**, **Comments**, **Analytics**, **Studio**, **Playbook**, **Logs**) with live pause/resume per conversation and manual DM replies that automatically pause the bot.
 4. **Content Publishing & Scheduler:** Upload images/videos to Cloudinary (`apex-jee-ig` folder) or paste public HTTPS URLs to publish **Images**, **Carousels**, **Reels**, and **Stories** immediately or on a schedule via Meta's container → status poll → `media_publish` workflow.
-5. **Observability & Resilience:** `DeliveryLog` records every outbound Meta API call (`PUBLIC_REPLY`, `PRIVATE_REPLY`, `SEND_DM`, `CREATE_CONTAINER`, `PUBLISH_MEDIA`) with HTTP status and Meta's response payload, plus a failed-job retry queue.
+5. **Instagram-Native Growth & Moderation Extras:**
+   * **DM Ice Breakers & Persistent Menu:** Sync up to 4 clickable DM starter questions and persistent thread menus via `/{ig-user-id}/messenger_profile?platform=instagram`, plus interactive **Quick Reply** chips on bot DMs.
+   * **Comment Moderation & AI Spam Shield:** Auto-hide spam comments on Instagram (`POST /{comment-id}?hide=true`) and moderate manually (Hide / Unhide / Delete / Public Reply) in the **Comments** tab.
+   * **Story Replies & Tagged Mentions:** Context-aware AI responses to Story replies (`reply_to.story`) and live monitoring of active Stories & tagged posts.
+   * **Analytics & Conversion Funnel:** Live Instagram profile/media metrics paired with Comments → Triggers → DMs → Leads → Enrolled funnel bars.
+6. **Observability & Resilience:** `DeliveryLog` records every outbound Meta API call (`PUBLIC_REPLY`, `PRIVATE_REPLY`, `SEND_DM`, `CREATE_CONTAINER`, `PUBLISH_MEDIA`, `HIDE_COMMENT`, `DELETE_COMMENT`, `SET_MESSENGER_PROFILE`) with HTTP status and Meta's response payload, plus a failed-job retry queue.
 
 ---
 

@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react';
 import { api, getStoredToken, setStoredToken, setUnauthorizedHandler } from './api/client';
+import { AnalyticsView } from './components/AnalyticsView';
 import { ChatsView } from './components/ChatsView';
+import { CommentsView } from './components/CommentsView';
 import { LeadsView } from './components/LeadsView';
 import { LoginView } from './components/LoginView';
 import { LogsView } from './components/LogsView';
 import { PublishView } from './components/PublishView';
 import { RulesView } from './components/RulesView';
 
-type Tab = 'chats' | 'leads' | 'publish' | 'rules' | 'logs';
+type Tab = 'chats' | 'leads' | 'comments' | 'analytics' | 'publish' | 'rules' | 'logs';
 
 const NAV_ITEMS: Array<{ id: Tab; label: string; badge?: string }> = [
   { id: 'chats', label: 'Inbox' },
   { id: 'leads', label: 'Leads' },
+  { id: 'comments', label: 'Comments' },
+  { id: 'analytics', label: 'Analytics' },
   { id: 'publish', label: 'Studio' },
   { id: 'rules', label: 'Playbook' },
   { id: 'logs', label: 'Logs' },
@@ -121,6 +125,8 @@ export default function App() {
           <ChatsView selectedChatId={selectedChatId} onSelectChat={setSelectedChatId} />
         )}
         {tab === 'leads' && <LeadsView onOpenChat={openChatFromLead} />}
+        {tab === 'comments' && <CommentsView />}
+        {tab === 'analytics' && <AnalyticsView />}
         {tab === 'publish' && <PublishView />}
         {tab === 'rules' && <RulesView />}
         {tab === 'logs' && <LogsView />}

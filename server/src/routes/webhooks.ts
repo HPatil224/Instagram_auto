@@ -23,12 +23,52 @@ export function extractInstagramWebhookEvents(
       for (const msgEvent of entry.messaging as Array<Record<string, unknown>>) {
         const sender = msgEvent.sender as { id?: string } | undefined;
         const message = msgEvent.message as
-          | { mid?: string; text?: string; is_echo?: boolean }
+          | {
+              mid?: string;
+              text?: string;
+              is_echo?: boolean;
+              quick_reply?: { payload?: string };
+              reply_to?: { story?: { id?: string; url?: string } };
+            }
           | undefined;
+        const postback = msgEvent.postback as { mid?: string; title?: string; payload?: string } | undefined;
 
-        if (!sender?.id || !message?.mid) continue;
-        if (message.is_echo === true || (ownIgUserId && sender.id === ownIgUserId)) continue;
-        if (typeof message.text !== 'string' || !message.text.trim()) continue;
+        if (!sender?.id || (ownIgUserId && sender.id === ownIgUserId)) continue;
+
+        if (postback && (postback.title || postback.payload)) {
+          const postbackText = (postback.title || postback.payload || '').trim();
+          const pbId = postback.mid || `pb:${sender.id}:${String(msgEvent.timestamp ?? Date.now())}:${postback.payload ?? postbackText}`;
+          events.push({
+            kind: 'dm',
+            idempotencyKey: `dm:${pbId}`,
+            payload: {
+              mid: pbId,
+              senderId: sender.id,
+              text: postbackText,
+              contextType: 'postback',
+              timestamp: msgEvent.timestamp ?? Date.now(),
+            },
+          });
+          continue;
+        }
+
+        if (!message?.mid) continue;
+        if (message.is_echo === true) continue;
+
+        const isStory = Boolean(message.reply_to?.story);
+        const textValue =
+          typeof message.text === 'string' && message.text.trim()
+            ? message.text
+            : isStory
+              ? '[Mentioned or reacted to your Instagram Story]'
+              : '';
+        if (!textValue) continue;
+
+        const contextType = isStory
+          ? 'story_reply'
+          : message.quick_reply
+            ? 'quick_reply'
+            : 'dm';
 
         events.push({
           kind: 'dm',
@@ -36,7 +76,8 @@ export function extractInstagramWebhookEvents(
           payload: {
             mid: message.mid,
             senderId: sender.id,
-            text: message.text,
+            text: textValue,
+            contextType,
             timestamp: msgEvent.timestamp ?? Date.now(),
           },
         });
