@@ -1,6 +1,7 @@
 import { Job, type IJob } from '../models/index.js';
 import { processCommentJob, type CommentJobPayload } from '../processors/commentProcessor.js';
 import { processDmJob, type DmJobPayload } from '../processors/dmProcessor.js';
+import { processPublishPostJob, type PublishPostJobPayload } from '../processors/publishProcessor.js';
 
 export async function dispatchJob(job: IJob): Promise<void> {
   switch (job.type) {
@@ -9,6 +10,9 @@ export async function dispatchJob(job: IJob): Promise<void> {
       return;
     case 'PROCESS_DM':
       await processDmJob(job.payload as unknown as DmJobPayload);
+      return;
+    case 'PUBLISH_POST':
+      await processPublishPostJob(job.payload as unknown as PublishPostJobPayload);
       return;
     default:
       throw new Error(`Unhandled job type: ${job.type}`);

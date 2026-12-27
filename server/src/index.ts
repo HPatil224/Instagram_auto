@@ -8,18 +8,21 @@ import { JobWorker } from './queue/worker.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createChatsRouter } from './routes/chats.js';
 import { createLeadsRouter } from './routes/leads.js';
+import { createPostsRouter } from './routes/posts.js';
 import { createRulesRouter } from './routes/rules.js';
 import { createWebhookRouter } from './routes/webhooks.js';
 import { ensureDefaultKnowledge } from './seed/seedKnowledge.js';
 import { ensureDefaultRules } from './seed/seedRules.js';
 import { CommentPoller } from './services/meta/commentPoller.js';
 import { DmPoller } from './services/meta/dmPoller.js';
+import { PostScheduler } from './services/meta/postScheduler.js';
 
 export function createApp() {
   const app = express();
   app.use(cors());
   app.use(
     express.json({
+      limit: '50mb',
       verify: (req, _res, buf) => {
         (req as RequestWithRawBody).rawBody = buf;
       },
@@ -35,6 +38,7 @@ export function createApp() {
   app.use('/api/chats', requireAuth, createChatsRouter());
   app.use('/api/leads', requireAuth, createLeadsRouter());
   app.use('/api', requireAuth, createRulesRouter());
+  app.use('/api', requireAuth, createPostsRouter());
 
   return app;
 }
@@ -44,6 +48,7 @@ async function start() {
   const worker = new JobWorker();
   const commentPoller = new CommentPoller();
   const dmPoller = new DmPoller();
+  const postScheduler = new PostScheduler();
 
   if (env.MONGODB_URI) {
     await connectDatabase(env.MONGODB_URI);
@@ -58,6 +63,7 @@ async function start() {
     worker.start();
     commentPoller.start(env.COMMENT_POLL_INTERVAL_MINUTES);
     dmPoller.start(env.COMMENT_POLL_INTERVAL_MINUTES);
+    postScheduler.start();
   } else {
     console.warn('MONGODB_URI is not set; running without database connection or job worker.');
   }
@@ -71,6 +77,7 @@ async function start() {
     worker.stop();
     commentPoller.stop();
     dmPoller.stop();
+    postScheduler.stop();
     server.close(() => process.exit(0));
   };
   process.on('SIGINT', shutdown);

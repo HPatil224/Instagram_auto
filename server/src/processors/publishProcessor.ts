@@ -1,0 +1,56 @@
+import { ScheduledPost } from '../models/index.js';
+import { MetaPublishingService } from '../services/meta/publishing.js';
+
+export interface PublishPostJobPayload {
+  scheduledPostId: string;
+}
+
+export async function processPublishPostJob(
+  payload: PublishPostJobPayload,
+  publisher: Pick<MetaPublishingService, 'publishPost'> = new MetaPublishingService()
+): Promise<{ published: boolean; skipped?: boolean; mediaId?: string }> {
+  const post = await ScheduledPost.findOneAndUpdate(
+    { _id: payload.scheduledPostId, status: 'scheduled' },
+    { $set: { status: 'processing' }, $unset: { error: '' } },
+    { new: true }
+  );
+
+  if (!post) {
+    return { published: false, skipped: true };
+  }
+
+  try {
+    const result = await publisher.publishPost({
+      type: post.type,
+      mediaItems: post.mediaItems,
+      caption: post.caption,
+      onContainerCreated: async (containerId) => {
+        await ScheduledPost.updateOne({ _id: post._id }, { $set: { igContainerId: containerId } });
+      },
+    });
+
+    await ScheduledPost.updateOne(
+      { _id: post._id },
+      {
+        $set: {
+          status: 'published',
+          igContainerId: result.containerId,
+          igMediaId: result.mediaId,
+        },
+      }
+    );
+
+    console.log(
+      `[Publish Success] postId=${String(post._id)} type=${post.type} igMediaId=${result.mediaId}`
+    );
+    return { published: true, mediaId: result.mediaId };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    await ScheduledPost.updateOne(
+      { _id: post._id },
+      { $set: { status: 'failed', error: message } }
+    );
+    console.error(`[Publish Failed] postId=${String(post._id)} error=${message}`);
+    throw err;
+  }
+}

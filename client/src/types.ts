@@ -61,3 +61,24 @@ export interface KnowledgeEntryItem {
   keywords: string[];
   isActive: boolean;
 }
+
+export type PublishPostType = 'IMAGE' | 'CAROUSEL' | 'REELS' | 'STORIES';
+
+export interface PostMediaItem {
+  url: string;
+  mediaType: 'IMAGE' | 'VIDEO';
+}
+
+export interface ScheduledPostItem {
+  _id: string;
+  type: PublishPostType;
+  mediaItems: PostMediaItem[];
+  caption?: string;
+  scheduledFor: string;
+  status: 'draft' | 'scheduled' | 'processing' | 'published' | 'failed';
+  igContainerId?: string;
+  igMediaId?: string;
+  error?: string;
+  createdAt: string;
+}
+

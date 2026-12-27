@@ -3,9 +3,10 @@ import { api, getStoredToken, setStoredToken, setUnauthorizedHandler } from './a
 import { ChatsView } from './components/ChatsView';
 import { LeadsView } from './components/LeadsView';
 import { LoginView } from './components/LoginView';
+import { PublishView } from './components/PublishView';
 import { RulesView } from './components/RulesView';
 
-type Tab = 'chats' | 'leads' | 'rules';
+type Tab = 'chats' | 'leads' | 'publish' | 'rules';
 
 export default function App() {
   const [username, setUsername] = useState<string | null>(null);
@@ -73,6 +74,7 @@ export default function App() {
               [
                 { id: 'chats', label: 'Chats' },
                 { id: 'leads', label: 'Leads' },
+                { id: 'publish', label: 'Publish & Schedule' },
                 { id: 'rules', label: 'Rules & KB' },
               ] as const
             ).map((item) => (
@@ -109,6 +111,7 @@ export default function App() {
           <ChatsView selectedChatId={selectedChatId} onSelectChat={setSelectedChatId} />
         )}
         {tab === 'leads' && <LeadsView onOpenChat={openChatFromLead} />}
+        {tab === 'publish' && <PublishView />}
         {tab === 'rules' && <RulesView />}
       </main>
     </div>

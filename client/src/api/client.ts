@@ -5,6 +5,9 @@ import type {
   LeadItem,
   LeadStatus,
   MessageItem,
+  PostMediaItem,
+  PublishPostType,
+  ScheduledPostItem,
 } from '../types';
 
 const TOKEN_KEY = 'apex_admin_jwt';
@@ -123,6 +126,38 @@ export const api = {
     return apiFetch<{ entry: KnowledgeEntryItem }>('/api/knowledge', {
       method: 'POST',
       body: JSON.stringify(payload),
+    });
+  },
+  getPosts() {
+    return apiFetch<{ posts: ScheduledPostItem[] }>('/api/posts');
+  },
+  getPublishQuota() {
+    return apiFetch<{ quotaUsage: number; quotaTotal: number }>('/api/posts/quota');
+  },
+  uploadMedia(payload: { filename: string; mimeType: string; base64: string }) {
+    return apiFetch<{ url: string; publicId: string; mediaType: 'IMAGE' | 'VIDEO' }>(
+      '/api/media/upload',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+  createPost(payload: {
+    type: PublishPostType;
+    mediaItems: PostMediaItem[];
+    caption?: string;
+    publishNow: boolean;
+    scheduledFor?: string;
+  }) {
+    return apiFetch<{ post: ScheduledPostItem }>('/api/posts', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+  deletePost(id: string) {
+    return apiFetch<{ deleted: boolean }>(`/api/posts/${id}`, {
+      method: 'DELETE',
     });
   },
 };
