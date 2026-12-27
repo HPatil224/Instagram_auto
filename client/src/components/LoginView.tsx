@@ -27,110 +27,125 @@ export function LoginView({ onSuccess }: LoginViewProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F5F0] studio-grid-bg text-[#141413] flex items-center justify-center p-6 lg:p-12">
-      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+    <div className="min-h-screen w-full bg-[#0D0D10] studio-grid-bg text-[#F4F1EA] flex items-center justify-center p-6 sm:p-10 lg:p-14">
+      <div className="w-full max-w-[1400px] grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
         {/* Left Editorial Showcase */}
-        <div className="lg:col-span-7 space-y-8 animate-fade-up">
-          <div className="inline-flex items-center gap-2.5 rounded-full border border-[#E6E4DC] bg-white px-3.5 py-1.5 shadow-sm">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="font-mono text-[11px] font-medium text-[#57564F]">
-              @apex_jee_academy · Official Graph API
+        <div className="lg:col-span-7 space-y-8">
+          <div className="animate-fade-up inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-[#16161B] px-4 py-1.5 shadow-studio">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="font-mono text-[11px] font-medium text-[#A4A096]">
+              @apex_jee_academy · Official Instagram Graph API
             </span>
           </div>
 
           <div className="space-y-4">
-            <h1 className="font-display text-5xl sm:text-6xl leading-[1.02] tracking-tight text-[#141413]">
+            <h1 className="animate-text-reveal font-display text-5xl sm:text-6xl xl:text-7xl leading-[0.98] tracking-tight text-[#F4F1EA]">
               Turn every comment into a{' '}
-              <span className="italic text-[#E8502C]">counseling conversation.</span>
+              <span className="italic text-shimmer">counseling conversation.</span>
             </h1>
-            <p className="max-w-lg text-sm sm:text-base text-[#57564F] leading-relaxed">
-              Manage keyword DM triggers, AI-grounded student inquiries, human takeovers, and
-              scheduled Reels &amp; Carousels from one editorial command studio.
+            <p
+              className="animate-fade-up max-w-2xl text-sm sm:text-base text-[#A4A096] leading-relaxed"
+              style={{ animationDelay: '110ms' }}
+            >
+              Comment-to-DM keyword triggers, grounded AI admissions assistant, human takeover inbox,
+              Ice Breakers, spam shield, and scheduled Reels &amp; Carousels—all inside one rich dark
+              command studio.
             </p>
           </div>
 
-          {/* Floating Creative Preview Cards */}
-          <div className="hidden sm:grid grid-cols-2 gap-4 pt-2 max-w-xl">
-            <div className="animate-float-slow rounded-2xl border border-[#E6E4DC] bg-white p-4 shadow-studio">
-              <div className="flex items-center justify-between text-[11px] text-[#7A786F]">
-                <span className="font-mono uppercase tracking-wider">Trigger Rule</span>
-                <span className="rounded-full bg-[#FFF0EC] px-2 py-0.5 font-semibold text-[#E8502C]">
+          {/* 3-Card Automation Matrix */}
+          <div className="hidden sm:grid grid-cols-3 gap-4 pt-2">
+            <div className="animate-float-slow studio-card rounded-2xl p-4">
+              <div className="flex items-center justify-between text-[10px] text-[#8A867C]">
+                <span className="font-mono uppercase tracking-wider">Trigger</span>
+                <span className="rounded-full bg-[#F0643E]/15 border border-[#F0643E]/30 px-2 py-0.5 font-semibold text-[#F0643E]">
                   Auto DM
                 </span>
               </div>
-              <p className="mt-2.5 text-xs text-[#57564F]">
-                Comment <span className="font-mono font-semibold text-[#141413]">“DETAILS”</span>
+              <p className="mt-2.5 text-xs text-[#A4A096]">
+                Comment <span className="font-mono font-semibold text-[#F4F1EA]">“DETAILS”</span>
               </p>
-              <div className="mt-2 rounded-xl bg-[#F6F5F0] p-2.5 text-[11px] text-[#141413] leading-snug">
-                “Sent you our JEE Target Batch timings &amp; scholarship guide in DM!”
+              <div className="mt-2 rounded-xl bg-[#0D0D10] border border-white/5 p-2.5 text-[11px] text-[#D8D4CA] leading-snug">
+                “Sent JEE Target Batch fees &amp; timings to your DM!”
               </div>
             </div>
 
-            <div className="animate-float-delayed rounded-2xl border border-[#E6E4DC] bg-white p-4 shadow-studio mt-4">
-              <div className="flex items-center justify-between text-[11px] text-[#7A786F]">
-                <span className="font-mono uppercase tracking-wider">Captured Lead</span>
-                <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
-                  Enrolled
+            <div className="animate-float-delayed studio-card rounded-2xl p-4 mt-3">
+              <div className="flex items-center justify-between text-[10px] text-[#8A867C]">
+                <span className="font-mono uppercase tracking-wider">Lead CRM</span>
+                <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 font-semibold text-emerald-300">
+                  Captured
                 </span>
               </div>
-              <p className="mt-2.5 text-sm font-bold text-[#141413]">Aarav Deshmukh</p>
-              <p className="font-mono text-[11px] text-[#7A786F]">+91 98765 43210</p>
-              <p className="mt-1.5 text-[11px] font-medium text-[#E8502C]">
-                JEE Target Batch · Morning
+              <p className="mt-2.5 text-sm font-bold text-[#F4F1EA]">Rohan Kulkarni</p>
+              <p className="font-mono text-[11px] text-[#8A867C]">+91 98765 01234</p>
+              <p className="mt-1.5 text-[11px] font-medium text-amber-300">
+                JEE Target · Morning
               </p>
+            </div>
+
+            <div className="animate-float-slow studio-card rounded-2xl p-4">
+              <div className="flex items-center justify-between text-[10px] text-[#8A867C]">
+                <span className="font-mono uppercase tracking-wider">Studio</span>
+                <span className="rounded-full bg-sky-500/15 border border-sky-500/30 px-2 py-0.5 font-semibold text-sky-300">
+                  Scheduled
+                </span>
+              </div>
+              <p className="mt-2.5 text-xs font-semibold text-[#F4F1EA]">Reels + Carousel</p>
+              <p className="mt-1 text-[11px] text-[#A4A096]">
+                Cloudinary CDN → Container Poll → Publish
+              </p>
+              <p className="mt-2 font-mono text-[10px] text-emerald-400">200 OK · Live API</p>
             </div>
           </div>
         </div>
 
-        {/* Right Sign-in Card */}
-        <div
-          className="lg:col-span-5 animate-fade-up"
-          style={{ animationDelay: '90ms' }}
-        >
-          <div className="rounded-3xl border border-[#E6E4DC] bg-white p-8 shadow-float">
-            <div className="flex items-center gap-3 mb-7">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#141413] text-white font-display text-2xl italic">
+        {/* Right Sign-in Panel */}
+        <div className="lg:col-span-5 animate-fade-up" style={{ animationDelay: '130ms' }}>
+          <div className="rounded-3xl border border-white/10 bg-[#16161B]/95 p-8 sm:p-10 shadow-float backdrop-blur">
+            <div className="flex items-center gap-3.5 mb-8">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#F0643E] to-[#D97706] text-white font-display text-2xl italic shadow-lg shadow-[#F0643E]/25">
                 A
               </div>
               <div>
-                <h2 className="text-base font-bold text-[#141413] tracking-tight">
+                <h2 className="text-lg font-bold text-[#F4F1EA] tracking-tight">
                   Apex Studio Console
                 </h2>
-                <p className="text-xs text-[#7A786F]">Sign in with your admin credentials</p>
+                <p className="text-xs text-[#8A867C]">Sign in with your admin credentials</p>
               </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#7A786F] mb-1.5">
+                <label className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#A4A096] mb-1.5">
                   Username
                 </label>
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full rounded-xl border border-[#E2E0D8] bg-[#FAF9F5] px-4 py-2.5 text-sm text-[#141413] placeholder-[#A3A096] transition-all duration-200 focus:bg-white focus:border-[#141413] focus:outline-none focus:ring-2 focus:ring-[#141413]/10"
+                  className="w-full rounded-xl border border-white/10 bg-[#0D0D10] px-4 py-3 text-sm text-[#F4F1EA] placeholder-[#6E6B64] transition-all duration-200 focus:border-[#F0643E] focus:outline-none focus:ring-2 focus:ring-[#F0643E]/20"
                   placeholder="admin"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#7A786F] mb-1.5">
+                <label className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[#A4A096] mb-1.5">
                   Password
                 </label>
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-xl border border-[#E2E0D8] bg-[#FAF9F5] px-4 py-2.5 text-sm text-[#141413] placeholder-[#A3A096] transition-all duration-200 focus:bg-white focus:border-[#141413] focus:outline-none focus:ring-2 focus:ring-[#141413]/10"
+                  className="w-full rounded-xl border border-white/10 bg-[#0D0D10] px-4 py-3 text-sm text-[#F4F1EA] placeholder-[#6E6B64] transition-all duration-200 focus:border-[#F0643E] focus:outline-none focus:ring-2 focus:ring-[#F0643E]/20"
                   placeholder="ADMIN_PASSWORD from .env"
                   required
                 />
               </div>
 
               {error && (
-                <div className="animate-fade-in rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+                <div className="animate-fade-in rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs font-medium text-rose-300">
                   {error}
                 </div>
               )}
@@ -138,9 +153,9 @@ export function LoginView({ onSuccess }: LoginViewProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full rounded-xl bg-[#141413] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#2A2A27] active:scale-[0.985] disabled:opacity-50"
+                className="w-full rounded-xl bg-gradient-to-r from-[#F0643E] to-[#E8502C] px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#F0643E]/25 transition-all duration-200 hover:brightness-110 active:scale-[0.985] disabled:opacity-50"
               >
-                {loading ? 'Entering Studio...' : 'Sign In to Studio →'}
+                {loading ? 'Entering Studio...' : 'Enter Apex Studio →'}
               </button>
             </form>
           </div>

@@ -6,19 +6,44 @@
   html,
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    background-color: #f6f5f0;
-    color: #141413;
+    background-color: #0d0d10;
+    color: #f4f1ea;
   }
 }
 
 @keyframes fadeSlideUp {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes textReveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0% 0);
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
   }
 }
 
@@ -53,7 +78,20 @@
 }
 
 .animate-fade-up {
-  animation: fadeSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-text-reveal {
+  animation: textReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.text-shimmer {
+  background: linear-gradient(110deg, #f0643e 0%, #fbbf24 45%, #f0643e 90%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmerSweep 5s ease infinite;
 }
 
 .animate-fade-in {
@@ -69,15 +107,25 @@
 }
 
 .animate-msg {
-  animation: messagePop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: messagePop 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .studio-grid-bg {
-  background-image: radial-gradient(rgba(20, 20, 19, 0.08) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-image:
+    radial-gradient(circle at 18% 15%, rgba(240, 100, 62, 0.14), transparent 42%),
+    radial-gradient(circle at 82% 80%, rgba(245, 158, 11, 0.09), transparent 42%),
+    radial-gradient(rgba(244, 241, 234, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
 }
 
-/* Clean custom scrollbars */
+.studio-card {
+  background-color: #16161b;
+  border: 1px solid rgba(244, 241, 234, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 12px 30px -10px rgba(0, 0, 0, 0.55);
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -86,9 +134,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(20, 20, 19, 0.14);
+  background: rgba(244, 241, 234, 0.16);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(20, 20, 19, 0.28);
+  background: rgba(244, 241, 234, 0.3);
 }

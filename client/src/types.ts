@@ -88,7 +88,10 @@ export type DeliveryActionType =
   | 'PRIVATE_REPLY'
   | 'SEND_DM'
   | 'CREATE_CONTAINER'
-  | 'PUBLISH_MEDIA';
+  | 'PUBLISH_MEDIA'
+  | 'HIDE_COMMENT'
+  | 'DELETE_COMMENT'
+  | 'SET_MESSENGER_PROFILE';
 
 export interface DeliveryLogItem {
   _id: string;

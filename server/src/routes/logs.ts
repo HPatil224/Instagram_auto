@@ -12,9 +12,16 @@ export function createLogsRouter() {
     const filter: Record<string, unknown> = {};
     if (
       actionType &&
-      ['PUBLIC_REPLY', 'PRIVATE_REPLY', 'SEND_DM', 'CREATE_CONTAINER', 'PUBLISH_MEDIA'].includes(
-        actionType
-      )
+      [
+        'PUBLIC_REPLY',
+        'PRIVATE_REPLY',
+        'SEND_DM',
+        'CREATE_CONTAINER',
+        'PUBLISH_MEDIA',
+        'HIDE_COMMENT',
+        'DELETE_COMMENT',
+        'SET_MESSENGER_PROFILE',
+      ].includes(actionType)
     ) {
       filter.actionType = actionType;
     }
