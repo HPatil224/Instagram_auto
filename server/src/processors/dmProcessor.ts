@@ -41,7 +41,14 @@ export async function processDmJob(
 ): Promise<{ created: boolean; replied: boolean; pausedReason?: string }> {
   const existingMsg = await Message.findOne({ mid: payload.mid }).lean();
   if (existingMsg) {
-    return { created: false, replied: false };
+    const alreadyReplied = await Message.findOne({
+      conversationId: existingMsg.conversationId,
+      direction: 'outbound',
+      createdAt: { $gte: existingMsg.createdAt },
+    }).lean();
+    if (alreadyReplied) {
+      return { created: false, replied: false };
+    }
   }
 
   const now = payload.timestamp ? new Date(payload.timestamp) : new Date();
@@ -61,22 +68,24 @@ export async function processDmJob(
     { upsert: true, new: true }
   );
 
-  let inboundDoc;
-  try {
-    inboundDoc = await Message.create({
-      conversationId: conversation._id,
-      mid: payload.mid,
-      direction: 'inbound',
-      senderType: 'user',
-      text: payload.text,
-      status: 'sent',
-    });
-  } catch (err: unknown) {
-    const mongoErr = err as { code?: number };
-    if (mongoErr?.code === 11000) {
-      return { created: false, replied: false };
+  let inboundDoc = existingMsg;
+  if (!inboundDoc) {
+    try {
+      inboundDoc = await Message.create({
+        conversationId: conversation._id,
+        mid: payload.mid,
+        direction: 'inbound',
+        senderType: 'user',
+        text: payload.text,
+        status: 'sent',
+      });
+    } catch (err: unknown) {
+      const mongoErr = err as { code?: number };
+      if (mongoErr?.code === 11000) {
+        return { created: false, replied: false };
+      }
+      throw err;
     }
-    throw err;
   }
 
   console.log(
