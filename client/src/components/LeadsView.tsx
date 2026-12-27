@@ -6,10 +6,10 @@ interface LeadsViewProps {
   onOpenChat: (conversationId: string) => void;
 }
 
-const STATUS_BADGES: Record<LeadStatus, string> = {
-  new: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-  contacted: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-  enrolled: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+const STATUS_STYLE: Record<LeadStatus, string> = {
+  new: 'bg-sky-50 text-sky-700 border-sky-200',
+  contacted: 'bg-amber-50 text-amber-800 border-amber-200',
+  enrolled: 'bg-emerald-50 text-emerald-700 border-emerald-200',
 };
 
 export function LeadsView({ onOpenChat }: LeadsViewProps) {
@@ -62,31 +62,48 @@ export function LeadsView({ onOpenChat }: LeadsViewProps) {
   }
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
+    <div className="p-6 max-w-6xl mx-auto space-y-7">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-4xl text-[#141413]">Student Pipeline</h1>
+          <p className="text-xs text-[#6B6960] mt-1">
+            Automatically captured from multi-turn Instagram DM conversations.
+          </p>
+        </div>
+      </div>
+
+      {/* Editorial KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: 'Total Leads', value: counts.total, color: 'text-white' },
-          { label: 'New', value: counts.new, color: 'text-sky-400' },
-          { label: 'Contacted', value: counts.contacted, color: 'text-amber-400' },
-          { label: 'Enrolled', value: counts.enrolled, color: 'text-emerald-400' },
-        ].map((card) => (
-          <div key={card.label} className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-            <p className="text-xs text-slate-400">{card.label}</p>
-            <p className={`mt-1 text-2xl font-bold ${card.color}`}>{card.value}</p>
+          { label: 'Total Captured', value: counts.total, accent: 'border-t-[#141413]' },
+          { label: 'New Inquiries', value: counts.new, accent: 'border-t-sky-500' },
+          { label: 'Contacted', value: counts.contacted, accent: 'border-t-amber-500' },
+          { label: 'Enrolled', value: counts.enrolled, accent: 'border-t-emerald-600' },
+        ].map((card, i) => (
+          <div
+            key={card.label}
+            style={{ animationDelay: `${i * 50}ms` }}
+            className={`animate-fade-up rounded-2xl border border-[#E6E4DC] border-t-4 ${card.accent} bg-white p-5 shadow-studio transition-transform duration-200 hover:-translate-y-0.5`}
+          >
+            <p className="font-mono text-[11px] uppercase tracking-wider text-[#7A786F]">
+              {card.label}
+            </p>
+            <p className="mt-2 font-display text-4xl text-[#141413]">{card.value}</p>
           </div>
         ))}
       </div>
 
+      {/* Filter & Search Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2">
+        <div className="inline-flex rounded-full border border-[#E6E4DC] bg-[#EFEDE6] p-1">
           {(['all', 'new', 'contacted', 'enrolled'] as const).map((st) => (
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition ${
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition-all duration-200 ${
                 statusFilter === st
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
+                  ? 'bg-white text-[#141413] shadow-sm'
+                  : 'text-[#6B6960] hover:text-[#141413]'
               }`}
             >
               {st}
@@ -98,75 +115,80 @@ export function LeadsView({ onOpenChat }: LeadsViewProps) {
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Filter by name, phone, email, interest..."
-          className="w-full sm:w-72 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+          placeholder="Search name, phone, email, batch..."
+          className="w-full sm:w-72 rounded-full border border-[#E2E0D8] bg-white px-4 py-2 text-xs text-[#141413] placeholder-[#A3A096] shadow-sm focus:border-[#141413] focus:outline-none"
         />
       </div>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 overflow-x-auto">
-        <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-800 text-slate-400 uppercase tracking-wider bg-slate-900">
-            <tr>
-              <th className="px-4 py-3">Student</th>
-              <th className="px-4 py-3">Contact</th>
-              <th className="px-4 py-3">Interest</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-800/70">
-            {loading ? (
+      {/* Table */}
+      <div className="rounded-3xl border border-[#E6E4DC] bg-white shadow-studio overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-[#EEEDE7] bg-[#FAF9F5] font-mono text-[10px] uppercase tracking-wider text-[#7A786F]">
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                  Loading leads...
-                </td>
+                <th className="px-5 py-3.5">Student</th>
+                <th className="px-5 py-3.5">Contact</th>
+                <th className="px-5 py-3.5">Interest</th>
+                <th className="px-5 py-3.5">Status</th>
+                <th className="px-5 py-3.5 text-right">Thread</th>
               </tr>
-            ) : filtered.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                  No leads captured yet.
-                </td>
-              </tr>
-            ) : (
-              filtered.map((lead) => (
-                <tr key={lead._id} className="hover:bg-slate-800/30">
-                  <td className="px-4 py-3.5">
-                    <p className="font-semibold text-white text-sm">{lead.name || 'Unnamed Lead'}</p>
-                    <p className="text-slate-400">
-                      {lead.username ? `@${lead.username}` : lead.igScopedUserId}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3.5 text-slate-300 space-y-0.5">
-                    <p>{lead.phone || 'No phone'}</p>
-                    <p className="text-slate-400">{lead.email || 'No email'}</p>
-                  </td>
-                  <td className="px-4 py-3.5 text-indigo-300 font-medium">
-                    {lead.interest || '—'}
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <select
-                      value={lead.status}
-                      onChange={(e) => void handleStatusChange(lead._id, e.target.value as LeadStatus)}
-                      className={`rounded-full border px-2.5 py-1 text-xs font-semibold bg-slate-950 focus:outline-none ${STATUS_BADGES[lead.status]}`}
-                    >
-                      <option value="new">new</option>
-                      <option value="contacted">contacted</option>
-                      <option value="enrolled">enrolled</option>
-                    </select>
-                  </td>
-                  <td className="px-4 py-3.5 text-right">
-                    <button
-                      onClick={() => onOpenChat(lead.conversationId)}
-                      className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700 transition"
-                    >
-                      Open Chat
-                    </button>
+            </thead>
+            <tbody className="divide-y divide-[#F0EFEA]">
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="px-5 py-10 text-center text-[#7A786F]">
+                    Loading student pipeline...
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-5 py-12 text-center text-[#7A786F]">
+                    No leads captured yet. Once students share contact details in DMs, they appear here.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((lead) => (
+                  <tr key={lead._id} className="transition-colors hover:bg-[#FAF9F5]">
+                    <td className="px-5 py-4">
+                      <p className="font-bold text-[#141413] text-sm">
+                        {lead.name || 'Unnamed Inquiry'}
+                      </p>
+                      <p className="font-mono text-[11px] text-[#7A786F]">
+                        {lead.username ? `@${lead.username}` : lead.igScopedUserId}
+                      </p>
+                    </td>
+                    <td className="px-5 py-4 space-y-0.5">
+                      <p className="font-mono text-[#141413]">{lead.phone || '—'}</p>
+                      <p className="text-[#6B6960]">{lead.email || '—'}</p>
+                    </td>
+                    <td className="px-5 py-4 font-semibold text-[#E8502C]">
+                      {lead.interest || '—'}
+                    </td>
+                    <td className="px-5 py-4">
+                      <select
+                        value={lead.status}
+                        onChange={(e) => void handleStatusChange(lead._id, e.target.value as LeadStatus)}
+                        className={`rounded-full border px-3 py-1 text-xs font-semibold capitalize focus:outline-none cursor-pointer ${STATUS_STYLE[lead.status]}`}
+                      >
+                        <option value="new">new</option>
+                        <option value="contacted">contacted</option>
+                        <option value="enrolled">enrolled</option>
+                      </select>
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      <button
+                        onClick={() => onOpenChat(lead.conversationId)}
+                        className="rounded-full border border-[#E2E0D8] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#141413] transition-all duration-200 hover:bg-[#141413] hover:text-white hover:border-[#141413] active:scale-[0.97]"
+                      >
+                        Open Chat →
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

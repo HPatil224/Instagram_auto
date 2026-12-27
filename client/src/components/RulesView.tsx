@@ -46,133 +46,147 @@ export function RulesView() {
   }
 
   return (
-    <div className="p-6 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* Keyword Rules */}
-      <section className="space-y-4">
-        <div>
-          <h2 className="text-base font-bold text-white">Comment Keyword Rules</h2>
-          <p className="text-xs text-slate-400">
-            Matches comments on posts & Reels to send 1 public reply + 1 private DM.
-          </p>
-        </div>
+    <div className="p-6 max-w-6xl mx-auto space-y-6">
+      <div>
+        <h1 className="font-display text-4xl text-[#141413]">Automation Playbook</h1>
+        <p className="text-xs text-[#6B6960] mt-1">
+          Keyword comment automations and grounded Apex JEE knowledge base facts.
+        </p>
+      </div>
 
-        <div className="space-y-3">
-          {rules.map((rule) => (
-            <div key={rule._id} className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-white">{rule.name}</h3>
-                <button
-                  onClick={() => void toggleRule(rule)}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
-                    rule.isActive
-                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                      : 'bg-slate-800 text-slate-400 border-slate-700'
-                  }`}
-                >
-                  {rule.isActive ? 'Active' : 'Inactive'}
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {rule.keywords.map((kw) => (
-                  <span
-                    key={kw}
-                    className="rounded bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 text-[11px] text-indigo-300"
-                  >
-                    {kw}
-                  </span>
-                ))}
-              </div>
-              <p className="text-xs text-slate-300 whitespace-pre-line bg-slate-950/60 rounded-lg p-2.5 border border-slate-800/80">
-                {rule.privateReplyText}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Knowledge Base */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold text-white">Apex JEE Knowledge Base</h2>
-            <p className="text-xs text-slate-400">
-              AI replies are strictly grounded in active entries below.
-            </p>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-7">
+        {/* Comment Keyword Rules */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#7A786F]">
+              Comment → DM Triggers
+            </h2>
+            <span className="font-mono text-[11px] text-[#7A786F]">{rules.length} rules</span>
           </div>
-          <button
-            onClick={() => setShowNewKb((v) => !v)}
-            className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white transition"
-          >
-            {showNewKb ? 'Cancel' : '+ Add Entry'}
-          </button>
-        </div>
 
-        {showNewKb && (
-          <form
-            onSubmit={handleAddKb}
-            className="rounded-xl border border-indigo-500/40 bg-slate-900 p-4 space-y-3"
-          >
-            <div className="grid grid-cols-3 gap-2">
-              <input
-                type="text"
-                value={kbCategory}
-                onChange={(e) => setKbCategory(e.target.value)}
-                placeholder="Category"
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
-                required
-              />
-              <input
-                type="text"
-                value={kbTitle}
-                onChange={(e) => setKbTitle(e.target.value)}
-                placeholder="Title (e.g. Crash Course)"
-                className="col-span-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
-                required
-              />
-            </div>
-            <textarea
-              rows={3}
-              value={kbContent}
-              onChange={(e) => setKbContent(e.target.value)}
-              placeholder="Exact timings, fees, duration..."
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
-              required
-            />
-            <button
-              type="submit"
-              className="rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
-            >
-              Save Knowledge Entry
-            </button>
-          </form>
-        )}
-
-        <div className="space-y-3">
-          {entries.map((entry) => (
-            <div key={entry._id} className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <span className="text-[10px] uppercase tracking-wider text-indigo-400 font-semibold">
-                    {entry.category}
-                  </span>
-                  <h3 className="text-sm font-semibold text-white">{entry.title}</h3>
+          <div className="space-y-3.5">
+            {rules.map((rule) => (
+              <div
+                key={rule._id}
+                className="rounded-2xl border border-[#E6E4DC] bg-white p-5 shadow-studio space-y-3 transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-[#141413]">{rule.name}</h3>
+                  <button
+                    onClick={() => void toggleRule(rule)}
+                    className={`rounded-full px-3 py-0.5 text-[11px] font-semibold border transition ${
+                      rule.isActive
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-[#F6F5F0] text-[#7A786F] border-[#E2E0D8]'
+                    }`}
+                  >
+                    {rule.isActive ? 'Active' : 'Paused'}
+                  </button>
                 </div>
-                <button
-                  onClick={() => void toggleKb(entry)}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
-                    entry.isActive
-                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                      : 'bg-slate-800 text-slate-400 border-slate-700'
-                  }`}
-                >
-                  {entry.isActive ? 'Active' : 'Disabled'}
-                </button>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {rule.keywords.map((kw) => (
+                    <span
+                      key={kw}
+                      className="rounded-full bg-[#FFF0EC] border border-[#FCD5B5] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#E8502C]"
+                    >
+                      {kw}
+                    </span>
+                  ))}
+                </div>
+
+                <p className="text-xs text-[#3F3E38] whitespace-pre-line bg-[#FAF9F5] rounded-xl p-3.5 border border-[#EEEDE7] leading-relaxed">
+                  {rule.privateReplyText}
+                </p>
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed">{entry.content}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+
+        {/* Knowledge Base */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#7A786F]">
+              Grounded Knowledge Base
+            </h2>
+            <button
+              onClick={() => setShowNewKb((v) => !v)}
+              className="rounded-full bg-[#141413] hover:bg-[#2A2A27] px-3.5 py-1.5 text-xs font-semibold text-white transition active:scale-[0.97]"
+            >
+              {showNewKb ? 'Cancel' : '+ Add Fact'}
+            </button>
+          </div>
+
+          {showNewKb && (
+            <form
+              onSubmit={handleAddKb}
+              className="animate-fade-in rounded-2xl border border-[#141413] bg-white p-5 shadow-studio space-y-3"
+            >
+              <div className="grid grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  value={kbCategory}
+                  onChange={(e) => setKbCategory(e.target.value)}
+                  placeholder="Category"
+                  className="rounded-xl border border-[#E2E0D8] bg-[#FAF9F5] px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                  required
+                />
+                <input
+                  type="text"
+                  value={kbTitle}
+                  onChange={(e) => setKbTitle(e.target.value)}
+                  placeholder="Title (e.g. Crash Course)"
+                  className="col-span-2 rounded-xl border border-[#E2E0D8] bg-[#FAF9F5] px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                  required
+                />
+              </div>
+              <textarea
+                rows={3}
+                value={kbContent}
+                onChange={(e) => setKbContent(e.target.value)}
+                placeholder="Exact timings, fees, duration..."
+                className="w-full rounded-xl border border-[#E2E0D8] bg-[#FAF9F5] px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                required
+              />
+              <button
+                type="submit"
+                className="rounded-xl bg-[#E8502C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D14320] transition"
+              >
+                Save Knowledge Entry
+              </button>
+            </form>
+          )}
+
+          <div className="space-y-3.5">
+            {entries.map((entry) => (
+              <div
+                key={entry._id}
+                className="rounded-2xl border border-[#E6E4DC] bg-white p-5 shadow-studio space-y-2 transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#E8502C] font-semibold">
+                      {entry.category}
+                    </span>
+                    <h3 className="text-sm font-bold text-[#141413]">{entry.title}</h3>
+                  </div>
+                  <button
+                    onClick={() => void toggleKb(entry)}
+                    className={`rounded-full px-3 py-0.5 text-[11px] font-semibold border transition ${
+                      entry.isActive
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-[#F6F5F0] text-[#7A786F] border-[#E2E0D8]'
+                    }`}
+                  >
+                    {entry.isActive ? 'Active' : 'Disabled'}
+                  </button>
+                </div>
+                <p className="text-xs text-[#3F3E38] leading-relaxed">{entry.content}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
