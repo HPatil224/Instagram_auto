@@ -5,6 +5,7 @@ import { loadEnv } from './config/env.js';
 import type { RequestWithRawBody } from './middleware/verifyMetaSignature.js';
 import { JobWorker } from './queue/worker.js';
 import { createWebhookRouter } from './routes/webhooks.js';
+import { ensureDefaultKnowledge } from './seed/seedKnowledge.js';
 import { ensureDefaultRules } from './seed/seedRules.js';
 import { CommentPoller } from './services/meta/commentPoller.js';
 
@@ -36,9 +37,12 @@ async function start() {
   if (env.MONGODB_URI) {
     await connectDatabase(env.MONGODB_URI);
     console.log('Connected to MongoDB');
-    const seeded = await ensureDefaultRules();
-    if (seeded > 0) {
-      console.log(`Seeded ${seeded} default Apex JEE keyword rule(s).`);
+    const [seededRules, seededKb] = await Promise.all([
+      ensureDefaultRules(),
+      ensureDefaultKnowledge(),
+    ]);
+    if (seededRules > 0 || seededKb > 0) {
+      console.log(`Seeded ${seededRules} rule(s) and ${seededKb} knowledge entry(ies).`);
     }
     worker.start();
     poller.start(env.COMMENT_POLL_INTERVAL_MINUTES);

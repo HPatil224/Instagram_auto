@@ -8,7 +8,8 @@ export class CommentPoller {
 
   start(intervalMinutes: number) {
     if (intervalMinutes <= 0 || this.timer) return;
-    const ms = intervalMinutes * 60 * 1000;
+    const ms = Math.max(5000, Math.round(intervalMinutes * 60 * 1000));
+    void this.pollOnce();
     this.timer = setInterval(() => {
       void this.pollOnce();
     }, ms);
