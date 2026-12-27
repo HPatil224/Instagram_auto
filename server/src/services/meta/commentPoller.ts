@@ -59,6 +59,10 @@ export class CommentPoller {
         console.log(`[CommentPoller] Enqueued ${enqueued} new comment(s).`);
       }
       return enqueued;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn('[CommentPoller] Poll error:', msg);
+      return 0;
     } finally {
       this.inFlight = false;
     }

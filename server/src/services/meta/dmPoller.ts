@@ -58,6 +58,10 @@ export class DmPoller {
         console.log(`[DmPoller] Enqueued ${enqueued} new DM(s).`);
       }
       return enqueued;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn('[DmPoller] Poll error:', msg);
+      return 0;
     } finally {
       this.inFlight = false;
     }

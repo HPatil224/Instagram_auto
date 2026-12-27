@@ -31,24 +31,34 @@ export class MetaGraphClient {
       }
     }
 
-    const res = await fetch(url.toString(), {
-      method,
-      headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
-      body: options.body ? JSON.stringify(options.body) : undefined,
-    });
+    try {
+      const res = await fetch(url.toString(), {
+        method,
+        headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
+        body: options.body ? JSON.stringify(options.body) : undefined,
+        signal: AbortSignal.timeout(15000),
+      });
 
-    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!res.ok) {
-      const errObj = json.error as { message?: string } | undefined;
+      const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!res.ok) {
+        const errObj = json.error as { message?: string } | undefined;
+        return {
+          ok: false,
+          status: res.status,
+          data: json as T,
+          error: errObj?.message ?? `Meta API HTTP ${res.status}`,
+        };
+      }
+
+      return { ok: true, status: res.status, data: json as T };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
       return {
         ok: false,
-        status: res.status,
-        data: json as T,
-        error: errObj?.message ?? `Meta API HTTP ${res.status}`,
+        status: 0,
+        error: `Network error calling Meta API: ${msg}`,
       };
     }
-
-    return { ok: true, status: res.status, data: json as T };
   }
 
   async getIgProfile(igUserId: string) {
