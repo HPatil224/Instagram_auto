@@ -8,6 +8,7 @@ import { createWebhookRouter } from './routes/webhooks.js';
 import { ensureDefaultKnowledge } from './seed/seedKnowledge.js';
 import { ensureDefaultRules } from './seed/seedRules.js';
 import { CommentPoller } from './services/meta/commentPoller.js';
+import { DmPoller } from './services/meta/dmPoller.js';
 
 export function createApp() {
   const app = express();
@@ -32,7 +33,8 @@ export function createApp() {
 async function start() {
   const env = loadEnv();
   const worker = new JobWorker();
-  const poller = new CommentPoller();
+  const commentPoller = new CommentPoller();
+  const dmPoller = new DmPoller();
 
   if (env.MONGODB_URI) {
     await connectDatabase(env.MONGODB_URI);
@@ -45,7 +47,8 @@ async function start() {
       console.log(`Seeded ${seededRules} rule(s) and ${seededKb} knowledge entry(ies).`);
     }
     worker.start();
-    poller.start(env.COMMENT_POLL_INTERVAL_MINUTES);
+    commentPoller.start(env.COMMENT_POLL_INTERVAL_MINUTES);
+    dmPoller.start(env.COMMENT_POLL_INTERVAL_MINUTES);
   } else {
     console.warn('MONGODB_URI is not set; running without database connection or job worker.');
   }
@@ -57,7 +60,8 @@ async function start() {
 
   const shutdown = () => {
     worker.stop();
-    poller.stop();
+    commentPoller.stop();
+    dmPoller.stop();
     server.close(() => process.exit(0));
   };
   process.on('SIGINT', shutdown);

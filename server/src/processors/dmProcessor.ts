@@ -10,6 +10,7 @@ import { sendInstagramDm } from '../services/meta/messaging.js';
 export interface DmJobPayload {
   mid: string;
   senderId: string;
+  senderUsername?: string;
   text: string;
   timestamp?: number;
 }
@@ -48,6 +49,7 @@ export async function processDmJob(
     { igScopedUserId: payload.senderId },
     {
       $set: {
+        ...(payload.senderUsername ? { username: payload.senderUsername } : {}),
         lastUserMessageAt: now,
         lastMessagePreview: payload.text.slice(0, 120),
       },

@@ -21,3 +21,28 @@ export async function sendInstagramDm(
   await recordDeliveryLog('SEND_DM', recipientIgsid, res as MetaApiResult<Record<string, unknown>>);
   return res;
 }
+
+export interface PolledDmMessage {
+  id: string;
+  message?: string;
+  created_time?: string;
+  from?: { id?: string; username?: string };
+}
+
+export interface PolledConversation {
+  id: string;
+  messages?: { data?: PolledDmMessage[] };
+}
+
+export async function fetchInstagramConversations(
+  pageId: string,
+  client = new MetaGraphClient()
+): Promise<MetaApiResult<{ data?: PolledConversation[] }>> {
+  return client.request<{ data?: PolledConversation[] }>(`${pageId}/conversations`, {
+    query: {
+      platform: 'instagram',
+      fields: 'id,messages.limit(5){id,message,from,created_time}',
+      limit: '10',
+    },
+  });
+}
