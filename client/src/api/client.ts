@@ -1,5 +1,8 @@
 import type {
   ChatItem,
+  DeliveryActionType,
+  DeliveryLogItem,
+  JobItem,
   KeywordRuleItem,
   KnowledgeEntryItem,
   LeadItem,
@@ -158,6 +161,24 @@ export const api = {
   deletePost(id: string) {
     return apiFetch<{ deleted: boolean }>(`/api/posts/${id}`, {
       method: 'DELETE',
+    });
+  },
+  getLogs(params: { actionType?: DeliveryActionType | 'ALL'; status?: 'all' | 'success' | 'failed' } = {}) {
+    const sp = new URLSearchParams();
+    if (params.actionType && params.actionType !== 'ALL') sp.set('actionType', params.actionType);
+    if (params.status && params.status !== 'all') sp.set('status', params.status);
+    const qs = sp.toString();
+    return apiFetch<{
+      logs: DeliveryLogItem[];
+      summary: { total: number; success: number; failed: number };
+    }>(`/api/logs${qs ? `?${qs}` : ''}`);
+  },
+  getJobs() {
+    return apiFetch<{ jobs: JobItem[] }>('/api/jobs');
+  },
+  retryJob(id: string) {
+    return apiFetch<{ job: JobItem }>(`/api/jobs/${id}/retry`, {
+      method: 'POST',
     });
   },
 };

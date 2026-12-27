@@ -82,3 +82,34 @@ export interface ScheduledPostItem {
   createdAt: string;
 }
 
+export type DeliveryActionType =
+  | 'PUBLIC_REPLY'
+  | 'PRIVATE_REPLY'
+  | 'SEND_DM'
+  | 'CREATE_CONTAINER'
+  | 'PUBLISH_MEDIA';
+
+export interface DeliveryLogItem {
+  _id: string;
+  actionType: DeliveryActionType;
+  targetId: string;
+  status: 'success' | 'failed';
+  httpStatus?: number;
+  metaResponse?: Record<string, unknown>;
+  errorMessage?: string;
+  createdAt: string;
+}
+
+export interface JobItem {
+  _id: string;
+  type: 'PROCESS_COMMENT' | 'PROCESS_DM' | 'PUBLISH_POST' | 'POLL_COMMENTS';
+  idempotencyKey: string;
+  status: 'pending' | 'processing' | 'completed' | 'failed';
+  attempts: number;
+  maxAttempts: number;
+  lastError?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+

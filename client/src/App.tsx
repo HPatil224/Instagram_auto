@@ -3,16 +3,18 @@ import { api, getStoredToken, setStoredToken, setUnauthorizedHandler } from './a
 import { ChatsView } from './components/ChatsView';
 import { LeadsView } from './components/LeadsView';
 import { LoginView } from './components/LoginView';
+import { LogsView } from './components/LogsView';
 import { PublishView } from './components/PublishView';
 import { RulesView } from './components/RulesView';
 
-type Tab = 'chats' | 'leads' | 'publish' | 'rules';
+type Tab = 'chats' | 'leads' | 'publish' | 'rules' | 'logs';
 
 const NAV_ITEMS: Array<{ id: Tab; label: string; badge?: string }> = [
   { id: 'chats', label: 'Inbox' },
   { id: 'leads', label: 'Leads' },
   { id: 'publish', label: 'Studio' },
   { id: 'rules', label: 'Playbook' },
+  { id: 'logs', label: 'Logs' },
 ];
 
 export default function App() {
@@ -121,6 +123,7 @@ export default function App() {
         {tab === 'leads' && <LeadsView onOpenChat={openChatFromLead} />}
         {tab === 'publish' && <PublishView />}
         {tab === 'rules' && <RulesView />}
+        {tab === 'logs' && <LogsView />}
       </main>
     </div>
   );

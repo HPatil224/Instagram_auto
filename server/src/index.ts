@@ -1,13 +1,17 @@
 import cors from 'cors';
 import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
 import { connectDatabase } from './config/db.js';
 import { loadEnv } from './config/env.js';
-import type { RequestWithRawBody } from './middleware/verifyMetaSignature.js';
+import { globalErrorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { requireAuth } from './middleware/requireAuth.js';
+import type { RequestWithRawBody } from './middleware/verifyMetaSignature.js';
 import { JobWorker } from './queue/worker.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createChatsRouter } from './routes/chats.js';
 import { createLeadsRouter } from './routes/leads.js';
+import { createLogsRouter } from './routes/logs.js';
 import { createPostsRouter } from './routes/posts.js';
 import { createRulesRouter } from './routes/rules.js';
 import { createWebhookRouter } from './routes/webhooks.js';
@@ -39,6 +43,23 @@ export function createApp() {
   app.use('/api/leads', requireAuth, createLeadsRouter());
   app.use('/api', requireAuth, createRulesRouter());
   app.use('/api', requireAuth, createPostsRouter());
+  app.use('/api', requireAuth, createLogsRouter());
+
+  // Serve built React frontend in production when client/dist exists
+  const clientDist = path.resolve(process.cwd(), '../client/dist');
+  if (process.env.NODE_ENV === 'production' && fs.existsSync(clientDist)) {
+    app.use(express.static(clientDist));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api') || req.path.startsWith('/webhooks')) {
+        next();
+        return;
+      }
+      res.sendFile(path.join(clientDist, 'index.html'));
+    });
+  }
+
+  app.use(notFoundHandler);
+  app.use(globalErrorHandler);
 
   return app;
 }
@@ -85,6 +106,9 @@ async function start() {
 }
 
 if (process.env.NODE_ENV !== 'test') {
+  process.on('unhandledRejection', (reason) => {
+    console.error('[UnhandledRejection]', reason);
+  });
   start().catch((err) => {
     console.error('Failed to start server:', err);
     process.exit(1);
