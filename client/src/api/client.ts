@@ -1,0 +1,128 @@
+import type {
+  ChatItem,
+  KeywordRuleItem,
+  KnowledgeEntryItem,
+  LeadItem,
+  LeadStatus,
+  MessageItem,
+} from '../types';
+
+const TOKEN_KEY = 'apex_admin_jwt';
+
+export function getStoredToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setStoredToken(token: string | null): void {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+let onUnauthorized: (() => void) | null = null;
+export function setUnauthorizedHandler(fn: (() => void) | null): void {
+  onUnauthorized = fn;
+}
+
+async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = getStoredToken();
+  const headers = new Headers(init.headers);
+  if (init.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const res = await fetch(path, { ...init, headers });
+  if (res.status === 401 && path !== '/api/auth/login') {
+    setStoredToken(null);
+    onUnauthorized?.();
+    throw new Error('Session expired. Please sign in again.');
+  }
+
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok) {
+    throw new Error(data.error ?? `Request failed (${res.status})`);
+  }
+  return data;
+}
+
+export const api = {
+  login(username: string, password: string) {
+    return apiFetch<{ token: string; username: string }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+  },
+  me() {
+    return apiFetch<{ username: string }>('/api/auth/me');
+  },
+  getChats() {
+    return apiFetch<{ chats: ChatItem[] }>('/api/chats');
+  },
+  getChatDetail(id: string) {
+    return apiFetch<{ chat: ChatItem; messages: MessageItem[]; lead: LeadItem | null }>(
+      `/api/chats/${id}`
+    );
+  },
+  togglePause(id: string, paused: boolean) {
+    return apiFetch<{ chat: ChatItem }>(`/api/chats/${id}/pause`, {
+      method: 'PATCH',
+      body: JSON.stringify({ paused }),
+    });
+  },
+  sendManualReply(id: string, text: string) {
+    return apiFetch<{
+      ok: boolean;
+      message: MessageItem;
+      chat: ChatItem;
+      deliveryError?: string;
+    }>(`/api/chats/${id}/reply`, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    });
+  },
+  getLeads(status?: LeadStatus | 'all') {
+    const q = status && status !== 'all' ? `?status=${status}` : '';
+    return apiFetch<{ leads: LeadItem[] }>(`/api/leads${q}`);
+  },
+  updateLead(
+    id: string,
+    patch: Partial<Pick<LeadItem, 'name' | 'phone' | 'email' | 'interest' | 'status' | 'notes'>>
+  ) {
+    return apiFetch<{ lead: LeadItem }>(`/api/leads/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+  },
+  getRules() {
+    return apiFetch<{ rules: KeywordRuleItem[] }>('/api/rules');
+  },
+  toggleRule(id: string, isActive: boolean) {
+    return apiFetch<{ rule: KeywordRuleItem }>(`/api/rules/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive }),
+    });
+  },
+  createRule(payload: Omit<KeywordRuleItem, '_id' | 'isActive'>) {
+    return apiFetch<{ rule: KeywordRuleItem }>('/api/rules', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+  getKnowledge() {
+    return apiFetch<{ entries: KnowledgeEntryItem[] }>('/api/knowledge');
+  },
+  toggleKnowledge(id: string, isActive: boolean) {
+    return apiFetch<{ entry: KnowledgeEntryItem }>(`/api/knowledge/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive }),
+    });
+  },
+  createKnowledge(payload: Omit<KnowledgeEntryItem, '_id' | 'isActive'>) {
+    return apiFetch<{ entry: KnowledgeEntryItem }>('/api/knowledge', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+};

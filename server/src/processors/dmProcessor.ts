@@ -68,10 +68,10 @@ export async function processDmJob(
     { upsert: true, new: true }
   );
 
-  let inboundDoc = existingMsg;
-  if (!inboundDoc) {
+  let inboundMsgId = existingMsg?._id;
+  if (!inboundMsgId) {
     try {
-      inboundDoc = await Message.create({
+      const createdDoc = await Message.create({
         conversationId: conversation._id,
         mid: payload.mid,
         direction: 'inbound',
@@ -79,6 +79,7 @@ export async function processDmJob(
         text: payload.text,
         status: 'sent',
       });
+      inboundMsgId = createdDoc._id;
     } catch (err: unknown) {
       const mongoErr = err as { code?: number };
       if (mongoErr?.code === 11000) {
@@ -104,7 +105,7 @@ export async function processDmJob(
     KnowledgeEntry.find({ isActive: true }).lean(),
     Message.find({
       conversationId: conversation._id,
-      _id: { $ne: inboundDoc._id },
+      _id: { $ne: inboundMsgId },
     })
       .sort({ createdAt: -1 })
       .limit(12)

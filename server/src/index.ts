@@ -3,7 +3,12 @@ import express from 'express';
 import { connectDatabase } from './config/db.js';
 import { loadEnv } from './config/env.js';
 import type { RequestWithRawBody } from './middleware/verifyMetaSignature.js';
+import { requireAuth } from './middleware/requireAuth.js';
 import { JobWorker } from './queue/worker.js';
+import { createAuthRouter } from './routes/auth.js';
+import { createChatsRouter } from './routes/chats.js';
+import { createLeadsRouter } from './routes/leads.js';
+import { createRulesRouter } from './routes/rules.js';
 import { createWebhookRouter } from './routes/webhooks.js';
 import { ensureDefaultKnowledge } from './seed/seedKnowledge.js';
 import { ensureDefaultRules } from './seed/seedRules.js';
@@ -26,6 +31,10 @@ export function createApp() {
   });
 
   app.use('/webhooks', createWebhookRouter());
+  app.use('/api/auth', createAuthRouter());
+  app.use('/api/chats', requireAuth, createChatsRouter());
+  app.use('/api/leads', requireAuth, createLeadsRouter());
+  app.use('/api', requireAuth, createRulesRouter());
 
   return app;
 }
