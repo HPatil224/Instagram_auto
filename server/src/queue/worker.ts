@@ -12,7 +12,9 @@ export async function dispatchJob(job: IJob): Promise<void> {
       await processDmJob(job.payload as unknown as DmJobPayload);
       return;
     case 'PUBLISH_POST':
-      await processPublishPostJob(job.payload as unknown as PublishPostJobPayload);
+      await processPublishPostJob(job.payload as unknown as PublishPostJobPayload, undefined, {
+        retriesRemaining: job.attempts < job.maxAttempts,
+      });
       return;
     default:
       throw new Error(`Unhandled job type: ${job.type}`);

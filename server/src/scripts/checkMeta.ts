@@ -1,7 +1,9 @@
+import dns from 'node:dns';
 import { loadEnv } from '../config/env.js';
 import { MetaGraphClient } from '../services/meta/client.js';
 
 async function main() {
+  dns.setDefaultResultOrder('ipv4first');
   const env = loadEnv();
   if (!env.META_IG_USER_ID || !env.META_PAGE_ID || !env.META_ACCESS_TOKEN) {
     console.error('Missing META_IG_USER_ID, META_PAGE_ID, or META_ACCESS_TOKEN in .env');

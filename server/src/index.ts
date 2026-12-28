@@ -1,5 +1,6 @@
 import cors from 'cors';
 import express from 'express';
+import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
 import { connectDatabase } from './config/db.js';
@@ -71,6 +72,7 @@ export function createApp() {
 }
 
 async function start() {
+  dns.setDefaultResultOrder('ipv4first');
   const env = loadEnv();
   const worker = new JobWorker();
   const commentPoller = new CommentPoller();

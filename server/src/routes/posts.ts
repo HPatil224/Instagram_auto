@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { Types } from 'mongoose';
 import { z } from 'zod';
-import { ScheduledPost } from '../models/index.js';
+import { Job, ScheduledPost } from '../models/index.js';
+import { resetScheduledPostForRetry } from '../processors/publishProcessor.js';
 import { enqueueIdempotentJob } from '../queue/enqueue.js';
 import { uploadToCloudinary } from '../services/cloudinary.js';
 import { MetaPublishingService } from '../services/meta/publishing.js';
@@ -152,6 +153,42 @@ export function createPostsRouter(deps: PostsRouterDeps = defaultDeps) {
     }
 
     res.status(201).json({ post });
+  });
+
+  router.post('/posts/:id/retry', async (req, res) => {
+    if (!Types.ObjectId.isValid(req.params.id)) {
+      res.status(400).json({ error: 'Invalid post id' });
+      return;
+    }
+
+    const post = await resetScheduledPostForRetry(req.params.id);
+    if (!post) {
+      const existing = await ScheduledPost.findById(req.params.id).select('status').lean();
+      if (!existing) {
+        res.status(404).json({ error: 'Post not found' });
+        return;
+      }
+      res.status(400).json({ error: `Cannot retry a post with status "${existing.status}".` });
+      return;
+    }
+
+    const postId = String(post._id);
+    await Job.findOneAndUpdate(
+      { idempotencyKey: `publish:${postId}` },
+      {
+        $set: {
+          type: 'PUBLISH_POST',
+          payload: { scheduledPostId: postId },
+          status: 'pending',
+          runAt: new Date(),
+          attempts: 0,
+        },
+        $unset: { lockedAt: '', lastError: '' },
+      },
+      { upsert: true }
+    );
+
+    res.json({ post });
   });
 
   router.delete('/posts/:id', async (req, res) => {

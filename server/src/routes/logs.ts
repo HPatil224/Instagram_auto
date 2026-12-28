@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Types } from 'mongoose';
 import { DeliveryLog, Job } from '../models/index.js';
+import { resetScheduledPostForRetry } from '../processors/publishProcessor.js';
 
 export function createLogsRouter() {
   const router = Router();
@@ -66,6 +67,14 @@ export function createLogsRouter() {
     if (!updated) {
       res.status(404).json({ error: 'Failed job not found' });
       return;
+    }
+
+    if (
+      updated.type === 'PUBLISH_POST' &&
+      typeof updated.payload?.scheduledPostId === 'string' &&
+      Types.ObjectId.isValid(updated.payload.scheduledPostId)
+    ) {
+      await resetScheduledPostForRetry(updated.payload.scheduledPostId);
     }
 
     res.json({ job: updated });

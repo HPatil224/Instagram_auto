@@ -37,6 +37,7 @@ export function PublishView() {
   const [scheduledFor, setScheduledFor] = useState('');
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [posts, setPosts] = useState<ScheduledPostItem[]>([]);
   const [quota, setQuota] = useState<{ quotaUsage: number; quotaTotal: number } | null>(null);
@@ -148,6 +149,20 @@ export function PublishView() {
       setBanner({ type: 'err', text: err instanceof Error ? err.message : 'Failed to create post' });
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleRetry(id: string) {
+    setRetryingId(id);
+    setBanner(null);
+    try {
+      const res = await api.retryPost(id);
+      setPosts((prev) => prev.map((p) => (p._id === id ? res.post : p)));
+      setBanner({ type: 'ok', text: 'Post re-queued for publishing.' });
+    } catch (err) {
+      setBanner({ type: 'err', text: err instanceof Error ? err.message : 'Retry failed' });
+    } finally {
+      setRetryingId(null);
     }
   }
 
@@ -484,16 +499,29 @@ export function PublishView() {
                         <span className="font-mono text-[#FAFAFA] ml-2">ID: {post.igMediaId}</span>
                       )}
                     </span>
-                    {(post.status === 'scheduled' ||
-                      post.status === 'failed' ||
-                      post.status === 'draft') && (
-                      <button
-                        onClick={() => void handleDelete(post._id)}
-                        className="text-[#A1A1AA] hover:text-[#F0643E] font-semibold transition"
-                      >
-                        Delete
-                      </button>
-                    )}
+                    <div className="flex items-center gap-3">
+                      {post.status === 'failed' && (
+                        <button
+                          type="button"
+                          disabled={retryingId === post._id}
+                          onClick={() => void handleRetry(post._id)}
+                          className="rounded-lg border border-[#F0643E]/40 bg-[#141418] px-2.5 py-0.5 text-[11px] font-semibold text-[#F0643E] hover:bg-[#F0643E] hover:text-white transition disabled:opacity-45"
+                        >
+                          {retryingId === post._id ? 'Retrying...' : 'Retry'}
+                        </button>
+                      )}
+                      {(post.status === 'scheduled' ||
+                        post.status === 'failed' ||
+                        post.status === 'draft') && (
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(post._id)}
+                          className="text-[#A1A1AA] hover:text-[#F0643E] font-semibold transition"
+                        >
+                          Delete
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {post.error && (

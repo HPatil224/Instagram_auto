@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
+import type { Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DeliveryLog, ScheduledPost } from '../models/index.js';
+import { DeliveryLog, Job, ScheduledPost } from '../models/index.js';
 import { processPublishPostJob } from '../processors/publishProcessor.js';
-import { validatePostComposition } from '../routes/posts.js';
+import { createPostsRouter, validatePostComposition } from '../routes/posts.js';
 import { signCloudinaryParams } from '../services/cloudinary.js';
 import { MetaGraphClient } from '../services/meta/client.js';
 import { MetaPublishingService } from '../services/meta/publishing.js';
@@ -159,5 +160,92 @@ describe('M5 Cloudinary, Publishing (Image/Carousel/Reel/Story) & Scheduler', ()
       { publishPost: vi.fn() }
     );
     expect(res2).toEqual({ published: false, skipped: true });
+  });
+
+  it('keeps ScheduledPost retryable when retriesRemaining is true, and marks failed on final attempt', async () => {
+    const postId = new Types.ObjectId();
+    vi.spyOn(ScheduledPost, 'findOneAndUpdate').mockResolvedValue({
+      _id: postId,
+      type: 'IMAGE',
+      mediaItems: [{ url: 'https://cdn.example.com/a.jpg', mediaType: 'IMAGE' }],
+    } as never);
+    const updateSpy = vi.spyOn(ScheduledPost, 'updateOne').mockResolvedValue({} as never);
+
+    await expect(
+      processPublishPostJob(
+        { scheduledPostId: String(postId) },
+        { publishPost: vi.fn().mockRejectedValue(new Error('Network timeout')) },
+        { retriesRemaining: true }
+      )
+    ).rejects.toThrow('Network timeout');
+
+    expect(updateSpy).toHaveBeenCalledWith(
+      { _id: postId },
+      { $set: { status: 'scheduled', error: 'Network timeout (retrying...)' } }
+    );
+
+    await expect(
+      processPublishPostJob(
+        { scheduledPostId: String(postId) },
+        { publishPost: vi.fn().mockRejectedValue(new Error('Network timeout')) },
+        { retriesRemaining: false }
+      )
+    ).rejects.toThrow('Network timeout');
+
+    expect(updateSpy).toHaveBeenCalledWith(
+      { _id: postId },
+      { $set: { status: 'failed', error: 'Network timeout' } }
+    );
+  });
+
+  it('re-queues a failed ScheduledPost and resets its job on POST /posts/:id/retry', async () => {
+    const postId = new Types.ObjectId();
+    const postSpy = vi.spyOn(ScheduledPost, 'findOneAndUpdate').mockReturnValueOnce({
+      lean: vi.fn().mockResolvedValueOnce({ _id: postId, status: 'scheduled', type: 'IMAGE' }),
+    } as never);
+    const jobSpy = vi.spyOn(Job, 'findOneAndUpdate').mockResolvedValueOnce({} as never);
+
+    const router = createPostsRouter();
+    const res = await new Promise<{ status: number; body: unknown }>((resolve, reject) => {
+      const req = {
+        method: 'POST',
+        url: `/posts/${String(postId)}/retry`,
+        originalUrl: `/posts/${String(postId)}/retry`,
+        headers: {},
+      } as unknown as Request;
+      let statusCode = 200;
+      const response = {
+        status(code: number) {
+          statusCode = code;
+          return this;
+        },
+        json(payload: unknown) {
+          resolve({ status: statusCode, body: payload });
+          return this;
+        },
+      } as unknown as Response;
+      router(req, response, (err?: unknown) => {
+        if (err) reject(err);
+        else resolve({ status: 404, body: { error: 'Not Found' } });
+      });
+    });
+
+    expect(res.status).toBe(200);
+    expect(postSpy).toHaveBeenCalledWith(
+      { _id: String(postId), status: 'failed' },
+      { $set: { status: 'scheduled' }, $unset: { error: '' } },
+      { new: true }
+    );
+    expect(jobSpy).toHaveBeenCalledWith(
+      { idempotencyKey: `publish:${String(postId)}` },
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          type: 'PUBLISH_POST',
+          status: 'pending',
+          attempts: 0,
+        }),
+      }),
+      { upsert: true }
+    );
   });
 });

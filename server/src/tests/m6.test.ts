@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { globalErrorHandler, notFoundHandler } from '../middleware/errorHandler.js';
-import { DeliveryLog, Job } from '../models/index.js';
+import { DeliveryLog, Job, ScheduledPost } from '../models/index.js';
 import { createLogsRouter } from '../routes/logs.js';
 import { MetaGraphClient } from '../services/meta/client.js';
 
@@ -123,12 +123,44 @@ describe('M6 Delivery Logs, Job Retry, Error Handling & Resilience', () => {
     expect(r500.state.payload).toEqual({ error: 'Internal server error' });
   });
 
-  it('catches MetaGraphClient network timeouts cleanly instead of throwing', async () => {
-    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('ConnectTimeoutError'));
+  it('catches MetaGraphClient network timeouts cleanly with nested cause instead of throwing', async () => {
+    const cause = Object.assign(new Error('Connect Timeout Error'), {
+      code: 'UND_ERR_CONNECT_TIMEOUT',
+    });
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(
+      new TypeError('fetch failed', { cause })
+    );
     const client = new MetaGraphClient('tok', 'v21.0');
     const res = await client.request('17841425553705893');
     expect(res.ok).toBe(false);
     expect(res.status).toBe(0);
-    expect(res.error).toContain('ConnectTimeoutError');
+    expect(res.error).toContain('UND_ERR_CONNECT_TIMEOUT');
+    expect(res.error).toContain('Connect Timeout Error');
+  });
+
+  it('resets failed ScheduledPost when retrying a PUBLISH_POST job via POST /jobs/:id/retry', async () => {
+    const jobId = new Types.ObjectId().toString();
+    const postId = new Types.ObjectId().toString();
+    vi.spyOn(Job, 'findOneAndUpdate').mockReturnValueOnce({
+      lean: vi.fn().mockResolvedValueOnce({
+        _id: jobId,
+        type: 'PUBLISH_POST',
+        payload: { scheduledPostId: postId },
+        status: 'pending',
+        attempts: 0,
+      }),
+    } as never);
+    const postSpy = vi.spyOn(ScheduledPost, 'findOneAndUpdate').mockReturnValueOnce({
+      lean: vi.fn().mockResolvedValueOnce({ _id: postId, status: 'scheduled' }),
+    } as never);
+
+    const router = createLogsRouter();
+    const res = await invokeLogsRouter(router, 'POST', `/jobs/${jobId}/retry`);
+    expect(res.status).toBe(200);
+    expect(postSpy).toHaveBeenCalledWith(
+      { _id: postId, status: 'failed' },
+      { $set: { status: 'scheduled' }, $unset: { error: '' } },
+      { new: true }
+    );
   });
 });

@@ -5,9 +5,18 @@ export interface PublishPostJobPayload {
   scheduledPostId: string;
 }
 
+export async function resetScheduledPostForRetry(postId: string) {
+  return ScheduledPost.findOneAndUpdate(
+    { _id: postId, status: 'failed' },
+    { $set: { status: 'scheduled' }, $unset: { error: '' } },
+    { new: true }
+  ).lean();
+}
+
 export async function processPublishPostJob(
   payload: PublishPostJobPayload,
-  publisher: Pick<MetaPublishingService, 'publishPost'> = new MetaPublishingService()
+  publisher: Pick<MetaPublishingService, 'publishPost'> = new MetaPublishingService(),
+  options?: { retriesRemaining?: boolean }
 ): Promise<{ published: boolean; skipped?: boolean; mediaId?: string }> {
   const post = await ScheduledPost.findOneAndUpdate(
     { _id: payload.scheduledPostId, status: 'scheduled' },
@@ -46,9 +55,15 @@ export async function processPublishPostJob(
     return { published: true, mediaId: result.mediaId };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
+    const willRetry = options?.retriesRemaining === true;
     await ScheduledPost.updateOne(
       { _id: post._id },
-      { $set: { status: 'failed', error: message } }
+      {
+        $set: {
+          status: willRetry ? 'scheduled' : 'failed',
+          error: willRetry ? `${message} (retrying...)` : message,
+        },
+      }
     );
     console.error(`[Publish Failed] postId=${String(post._id)} error=${message}`);
     throw err;

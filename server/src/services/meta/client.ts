@@ -7,6 +7,32 @@ export interface MetaApiResult<T = Record<string, unknown>> {
   error?: string;
 }
 
+function describeCause(cause: unknown): string | null {
+  if (!cause || typeof cause !== 'object') return null;
+  const obj = cause as {
+    code?: unknown;
+    name?: unknown;
+    message?: unknown;
+    errors?: unknown[];
+  };
+  if (Array.isArray(obj.errors) && obj.errors.length > 0) {
+    return describeCause(obj.errors[0]);
+  }
+  const parts: string[] = [];
+  if (typeof obj.code === 'string' && obj.code) parts.push(obj.code);
+  else if (typeof obj.name === 'string' && obj.name && obj.name !== 'Error') parts.push(obj.name);
+  if (typeof obj.message === 'string' && obj.message) parts.push(obj.message);
+  return parts.length > 0 ? parts.join(': ') : null;
+}
+
+function formatNetworkError(err: unknown): string {
+  if (!(err instanceof Error)) return String(err);
+  const causeDesc = 'cause' in err ? describeCause(err.cause) : null;
+  return causeDesc && causeDesc !== err.message
+    ? `${err.message} (${causeDesc})`
+    : err.message;
+}
+
 export class MetaGraphClient {
   private readonly baseUrl: string;
   private readonly accessToken: string;
@@ -40,7 +66,7 @@ export class MetaGraphClient {
         method,
         headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
         body: options.body ? JSON.stringify(options.body) : undefined,
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(20000),
       });
 
       const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
@@ -56,11 +82,10 @@ export class MetaGraphClient {
 
       return { ok: true, status: res.status, data: json as T };
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
       return {
         ok: false,
         status: 0,
-        error: `Network error calling Meta API: ${msg}`,
+        error: `Network error calling Meta API: ${formatNetworkError(err)}`,
       };
     }
   }

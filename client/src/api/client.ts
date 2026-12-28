@@ -163,6 +163,11 @@ export const api = {
       body: JSON.stringify(payload),
     });
   },
+  retryPost(id: string) {
+    return apiFetch<{ post: ScheduledPostItem }>(`/api/posts/${id}/retry`, {
+      method: 'POST',
+    });
+  },
   deletePost(id: string) {
     return apiFetch<{ deleted: boolean }>(`/api/posts/${id}`, {
       method: 'DELETE',
