@@ -54,60 +54,68 @@ export function LogsView() {
   const failedJobs = jobs.filter((j) => j.status === 'failed');
 
   return (
-    <div className="w-full px-5 sm:px-8 py-4 pb-8 space-y-5">
-      <div className="flex justify-end">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-extrabold text-slate-900">
+            Meta Graph API <span className="ig-text-gradient">Delivery &amp; Job Logs</span>
+          </h1>
+          <p className="text-xs font-medium text-slate-500 mt-0.5">
+            Inspect every outbound Instagram API call, HTTP status, payload, and queue job.
+          </p>
+        </div>
+
         <button
           onClick={() => void loadAll()}
-          className="rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#5246AD] shadow-studio hover:bg-[#5246AD] hover:text-white transition"
+          className="rounded-xl ig-gradient px-4 py-2 text-xs font-bold text-white hover:brightness-110 transition"
         >
           Refresh Logs
         </button>
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="hero-indigo rounded-[20px] p-5 text-white">
-          <p className="text-xs font-medium text-white/80">Total Outbound Calls</p>
-          <p className="mt-1.5 text-3xl font-extrabold">{summary.total}</p>
-        </div>
-        <div className="studio-card studio-card-hover rounded-[20px] p-5">
-          <p className="text-xs font-semibold text-[#6A6C8E]">Delivered (2xx)</p>
-          <p className="mt-1.5 text-3xl font-extrabold text-[#16A34A]">{summary.success}</p>
-        </div>
-        <div className="studio-card studio-card-hover rounded-[20px] p-5">
-          <p className="text-xs font-semibold text-[#6A6C8E]">Failed Calls</p>
-          <p className="mt-1.5 text-3xl font-extrabold text-[#E11D48]">{summary.failed}</p>
-        </div>
-        <div className="studio-card studio-card-hover rounded-[20px] p-5">
-          <p className="text-xs font-semibold text-[#6A6C8E]">Failed Queue Jobs</p>
-          <p className="mt-1.5 text-3xl font-extrabold text-[#FF6384]">{failedJobs.length}</p>
-        </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {[
+          { label: 'Total Calls', val: summary.total, bg: 'bg-[#833AB4]' },
+          { label: 'Delivered (2xx)', val: summary.success, bg: 'bg-emerald-500' },
+          { label: 'Failed Calls', val: summary.failed, bg: 'bg-[#E1306C]' },
+          { label: 'Failed Jobs', val: failedJobs.length, bg: 'bg-[#F77737]' },
+        ].map((k) => (
+          <div key={k.label} className="studio-card rounded-2xl p-4 flex items-center gap-3.5">
+            <div
+              className={`h-10 w-10 rounded-full ${k.bg} text-white flex items-center justify-center text-sm font-extrabold`}
+            >
+              {k.val}
+            </div>
+            <p className="text-xs font-bold text-slate-700">{k.label}</p>
+          </div>
+        ))}
       </div>
 
       {failedJobs.length > 0 && (
-        <section className="studio-card rounded-[20px] p-5 space-y-3 border-l-4 border-[#FF6384]">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[#E11D48]">
+        <section className="studio-card rounded-2xl p-5 space-y-3 border-l-4 border-[#E1306C]">
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-rose-600">
             Failed Queue Jobs ({failedJobs.length})
           </h2>
           <div className="space-y-2">
             {failedJobs.map((job) => (
               <div
                 key={job._id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F6F7FC] px-4 py-3 text-xs"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 text-xs"
               >
                 <div className="space-y-0.5 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-[#181833]">{job.type}</span>
-                    <span className="font-mono text-[11px] text-[#6A6C8E] truncate">
+                    <span className="font-mono font-bold text-slate-900">{job.type}</span>
+                    <span className="font-mono text-[11px] text-slate-500 truncate">
                       {job.idempotencyKey}
                     </span>
                   </div>
-                  <p className="font-medium text-[#E11D48]">{job.lastError || 'Unknown error'}</p>
+                  <p className="font-semibold text-rose-600">{job.lastError || 'Unknown error'}</p>
                 </div>
                 <button
                   onClick={() => void handleRetryJob(job._id)}
                   disabled={retryingId === job._id}
-                  className="rounded-xl hero-indigo px-3.5 py-1.5 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-50"
+                  className="rounded-xl ig-gradient px-3.5 py-1.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50"
                 >
                   {retryingId === job._id ? 'Re-queueing...' : 'Retry Job'}
                 </button>
@@ -124,10 +132,10 @@ export function LogsView() {
             <button
               key={act}
               onClick={() => setActionFilter(act)}
-              className={`rounded-lg px-3 py-1.5 font-mono text-[11px] font-semibold transition ${
+              className={`rounded-lg px-3 py-1.5 font-mono text-[11px] font-bold transition ${
                 actionFilter === act
-                  ? 'hero-indigo text-white'
-                  : 'bg-white text-[#5B5E7D] shadow-studio hover:text-[#181833]'
+                  ? 'ig-gradient text-white'
+                  : 'bg-white text-slate-600 studio-card hover:text-slate-900'
               }`}
             >
               {act}
@@ -135,15 +143,13 @@ export function LogsView() {
           ))}
         </div>
 
-        <div className="inline-flex rounded-xl bg-white p-1 shadow-studio">
+        <div className="inline-flex rounded-xl bg-white p-1 studio-card">
           {(['all', 'success', 'failed'] as const).map((st) => (
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
-              className={`rounded-lg px-3.5 py-1 text-xs font-semibold capitalize transition ${
-                statusFilter === st
-                  ? 'hero-indigo text-white'
-                  : 'text-[#646787] hover:text-[#181833]'
+              className={`rounded-lg px-3.5 py-1 text-xs font-bold capitalize transition ${
+                statusFilter === st ? 'ig-gradient text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               {st}
@@ -153,22 +159,22 @@ export function LogsView() {
       </div>
 
       {/* Delivery Logs Table */}
-      <div className="studio-card rounded-[22px] overflow-hidden">
+      <div className="studio-card rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#F6F7FC] text-[11px] font-bold uppercase tracking-wider text-[#646787]">
+            <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-6 py-4">Action</th>
-                <th className="px-6 py-4">Target</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4">Meta Error / Payload</th>
-                <th className="px-6 py-4 text-right">Time</th>
+                <th className="px-6 py-3.5">Action</th>
+                <th className="px-6 py-3.5">Target</th>
+                <th className="px-6 py-3.5">Status</th>
+                <th className="px-6 py-3.5">Meta Response / Error</th>
+                <th className="px-6 py-3.5 text-right">Time</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EEF1F8]">
+            <tbody className="divide-y divide-slate-100">
               {logs.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-[#6A6C8E]">
+                  <td colSpan={5} className="px-6 py-12 text-center text-slate-500">
                     No outbound delivery logs match these filters.
                   </td>
                 </tr>
@@ -179,25 +185,25 @@ export function LogsView() {
                     <tr
                       key={log._id}
                       onClick={() => setExpandedId(expanded ? null : log._id)}
-                      className="cursor-pointer transition-colors hover:bg-[#F9FAFD]"
+                      className="cursor-pointer transition-colors hover:bg-slate-50/70"
                     >
-                      <td className="px-6 py-3.5 font-mono font-bold text-[#181833]">
+                      <td className="px-6 py-3.5 font-mono font-bold text-slate-900">
                         {log.actionType}
                       </td>
-                      <td className="px-6 py-3.5 font-mono text-[11px] text-[#5B5E7D] max-w-[200px] truncate">
+                      <td className="px-6 py-3.5 font-mono text-[11px] text-slate-600 max-w-[200px] truncate">
                         {log.targetId}
                       </td>
                       <td className="px-6 py-3.5">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ${
                             log.status === 'success'
-                              ? 'bg-[#DCFCE7] text-[#15803D]'
-                              : 'bg-[#FFF1F4] text-[#E11D48]'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-rose-50 text-rose-700'
                           }`}
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
-                              log.status === 'success' ? 'bg-[#22C55E]' : 'bg-[#FF6384]'
+                              log.status === 'success' ? 'bg-emerald-500' : 'bg-rose-500'
                             }`}
                           />
                           {log.status} {log.httpStatus ? `(${log.httpStatus})` : ''}
@@ -205,19 +211,19 @@ export function LogsView() {
                       </td>
                       <td className="px-6 py-3.5 max-w-md">
                         {log.errorMessage ? (
-                          <span className="text-[#E11D48] font-semibold">{log.errorMessage}</span>
+                          <span className="text-rose-600 font-semibold">{log.errorMessage}</span>
                         ) : (
-                          <span className="font-mono text-[11px] text-[#5246AD] font-medium">
+                          <span className="font-mono text-[11px] text-[#833AB4] font-semibold">
                             {expanded ? 'Hide JSON' : 'Click to inspect Meta response'}
                           </span>
                         )}
                         {expanded && log.metaResponse && (
-                          <pre className="mt-2 rounded-xl bg-[#F4F6FB] text-[#181833] p-3 font-mono text-[10px] overflow-x-auto">
+                          <pre className="mt-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 p-3 font-mono text-[10px] overflow-x-auto">
                             {JSON.stringify(log.metaResponse, null, 2)}
                           </pre>
                         )}
                       </td>
-                      <td className="px-6 py-3.5 text-right font-mono text-[11px] text-[#6A6C8E]">
+                      <td className="px-6 py-3.5 text-right font-mono text-[11px] text-slate-500">
                         {new Date(log.createdAt).toLocaleString()}
                       </td>
                     </tr>

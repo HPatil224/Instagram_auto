@@ -6,15 +6,35 @@ interface LeadsViewProps {
   onOpenChat: (conversationId: string) => void;
 }
 
-const STATUS_BADGE: Record<LeadStatus, { bg: string; text: string; dot: string }> = {
-  new: { bg: 'bg-[#EEF0FB]', text: 'text-[#5246AD]', dot: 'bg-[#5246AD]' },
-  contacted: { bg: 'bg-[#FFF1F4]', text: 'text-[#E11D48]', dot: 'bg-[#FF6384]' },
-  enrolled: { bg: 'bg-[#DCFCE7]', text: 'text-[#15803D]', dot: 'bg-[#22C55E]' },
+const STAGE_META: Record<
+  LeadStatus,
+  { label: string; next?: LeadStatus; nextLabel?: string; badge: string; accent: string }
+> = {
+  new: {
+    label: 'New Inquiries',
+    next: 'contacted',
+    nextLabel: 'Mark Contacted →',
+    badge: 'bg-purple-50 text-[#833AB4]',
+    accent: 'border-t-[#833AB4]',
+  },
+  contacted: {
+    label: 'Counseling / Contacted',
+    next: 'enrolled',
+    nextLabel: 'Mark Enrolled →',
+    badge: 'bg-pink-50 text-[#E1306C]',
+    accent: 'border-t-[#E1306C]',
+  },
+  enrolled: {
+    label: 'Enrolled',
+    badge: 'bg-emerald-50 text-emerald-700',
+    accent: 'border-t-emerald-500',
+  },
 };
 
 export function LeadsView({ onOpenChat }: LeadsViewProps) {
   const [leads, setLeads] = useState<LeadItem[]>([]);
   const [statusFilter, setStatusFilter] = useState<LeadStatus | 'all'>('all');
+  const [viewMode, setViewMode] = useState<'pipeline' | 'table'>('pipeline');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -44,7 +64,7 @@ export function LeadsView({ onOpenChat }: LeadsViewProps) {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return leads.filter((l) => {
-      if (statusFilter !== 'all' && l.status !== statusFilter) return false;
+      if (viewMode === 'table' && statusFilter !== 'all' && l.status !== statusFilter) return false;
       if (!q) return true;
       return (
         (l.name ?? '').toLowerCase().includes(q) ||
@@ -54,7 +74,7 @@ export function LeadsView({ onOpenChat }: LeadsViewProps) {
         (l.interest ?? '').toLowerCase().includes(q)
       );
     });
-  }, [leads, statusFilter, search]);
+  }, [leads, statusFilter, viewMode, search]);
 
   async function handleStatusChange(id: string, status: LeadStatus) {
     const res = await api.updateLead(id, { status });
@@ -62,146 +82,236 @@ export function LeadsView({ onOpenChat }: LeadsViewProps) {
   }
 
   return (
-    <div className="w-full px-5 sm:px-8 py-4 pb-8 space-y-6">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="inline-flex rounded-xl bg-white p-1 shadow-studio">
-          {(['all', 'new', 'contacted', 'enrolled'] as const).map((st) => (
-            <button
-              key={st}
-              onClick={() => setStatusFilter(st)}
-              className={`rounded-lg px-4 py-1.5 text-xs font-semibold capitalize transition ${
-                statusFilter === st
-                  ? 'hero-indigo text-white'
-                  : 'text-[#646787] hover:text-[#181833]'
-              }`}
-            >
-              {st}
-            </button>
-          ))}
+        <div>
+          <h1 className="text-xl font-extrabold text-slate-900">
+            Student <span className="ig-text-gradient">Admissions Pipeline</span>
+          </h1>
+          <p className="text-xs font-medium text-slate-500 mt-0.5">
+            Move students smoothly from Instagram DM inquiries through counseling to enrollment.
+          </p>
         </div>
 
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search name, phone, email, batch..."
-          className="w-full sm:w-80 rounded-xl bg-white px-4 py-2.5 text-xs font-medium text-[#181833] placeholder-[#7A7D9C] shadow-studio focus:outline-none focus:ring-2 focus:ring-[#5246AD]/30"
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex rounded-xl bg-white p-1 studio-card">
+            <button
+              onClick={() => setViewMode('pipeline')}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                viewMode === 'pipeline'
+                  ? 'ig-gradient text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Pipeline Flow
+            </button>
+            <button
+              onClick={() => setViewMode('table')}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                viewMode === 'table'
+                  ? 'ig-gradient text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Table View
+            </button>
+          </div>
+
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name, phone, batch..."
+            className="w-full sm:w-64 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-900 placeholder-slate-400 focus:border-[#E1306C] focus:outline-none"
+          />
+        </div>
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="hero-indigo rounded-[20px] p-5 text-white">
-          <p className="text-xs font-medium text-white/80">Total Captured</p>
-          <p className="mt-1.5 text-3xl font-extrabold">{counts.total}</p>
-        </div>
-        <div className="studio-card studio-card-hover rounded-[20px] p-5">
-          <p className="text-xs font-semibold text-[#6A6C8E]">New Inquiries</p>
-          <p className="mt-1.5 text-3xl font-extrabold text-[#5246AD]">{counts.new}</p>
-        </div>
-        <div className="studio-card studio-card-hover rounded-[20px] p-5">
-          <p className="text-xs font-semibold text-[#6A6C8E]">Contacted</p>
-          <p className="mt-1.5 text-3xl font-extrabold text-[#FF6384]">{counts.contacted}</p>
-        </div>
-        <div className="studio-card studio-card-hover rounded-[20px] p-5">
-          <p className="text-xs font-semibold text-[#6A6C8E]">Enrolled</p>
-          <p className="mt-1.5 text-3xl font-extrabold text-[#16A34A]">{counts.enrolled}</p>
-        </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {[
+          { label: 'Total Leads', val: counts.total, bg: 'bg-[#833AB4]' },
+          { label: 'New Inquiries', val: counts.new, bg: 'bg-[#C13584]' },
+          { label: 'Contacted', val: counts.contacted, bg: 'bg-[#E1306C]' },
+          { label: 'Enrolled', val: counts.enrolled, bg: 'bg-emerald-500' },
+        ].map((k) => (
+          <div key={k.label} className="studio-card rounded-2xl p-4 flex items-center gap-3.5">
+            <div
+              className={`h-10 w-10 rounded-full ${k.bg} text-white flex items-center justify-center text-sm font-extrabold`}
+            >
+              {k.val}
+            </div>
+            <p className="text-xs font-bold text-slate-700">{k.label}</p>
+          </div>
+        ))}
       </div>
 
-      {/* Leads Table */}
-      <div className="studio-card rounded-[22px] overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[#F6F7FC] text-[11px] font-bold uppercase tracking-wider text-[#646787]">
-              <tr>
-                <th className="px-6 py-4">Student</th>
-                <th className="px-6 py-4">Contact</th>
-                <th className="px-6 py-4">Interest</th>
-                <th className="px-6 py-4">Notes</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4 text-right">Thread</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#EEF1F8]">
-              {loading ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-[#6A6C8E]">
-                    Loading student pipeline...
-                  </td>
-                </tr>
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-14 text-center text-[#6A6C8E]">
-                    No leads captured yet. Once students share contact details in DMs, they appear
-                    here.
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((lead) => {
-                  const badge = STATUS_BADGE[lead.status];
-                  return (
-                    <tr key={lead._id} className="transition-colors hover:bg-[#F9FAFD]">
-                      <td className="px-6 py-4">
-                        <p className="font-bold text-[#181833] text-sm">
-                          {lead.name || 'Unnamed Inquiry'}
-                        </p>
-                        <p className="font-mono text-[11px] text-[#6A6C8E]">
-                          {lead.username ? `@${lead.username}` : lead.igScopedUserId}
-                        </p>
+      {loading ? (
+        <div className="studio-card rounded-2xl p-12 text-center text-xs font-medium text-slate-500">
+          Loading student pipeline...
+        </div>
+      ) : viewMode === 'pipeline' ? (
+        /* Interactive 3-Stage Flow Board */
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+          {(['new', 'contacted', 'enrolled'] as const).map((stageKey) => {
+            const meta = STAGE_META[stageKey];
+            const items = filtered.filter((l) => l.status === stageKey);
+            return (
+              <section
+                key={stageKey}
+                className={`studio-card rounded-2xl border-t-4 ${meta.accent} p-4 space-y-3`}
+              >
+                <div className="flex items-center justify-between px-1">
+                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+                    {meta.label}
+                  </h2>
+                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${meta.badge}`}>
+                    {items.length}
+                  </span>
+                </div>
+
+                <div className="space-y-3">
+                  {items.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">
+                      No leads in this stage
+                    </div>
+                  ) : (
+                    items.map((lead) => (
+                      <div
+                        key={lead._id}
+                        className="rounded-xl bg-slate-50/90 border border-slate-100 p-4 space-y-2.5 hover:bg-white hover:shadow-sm transition"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-bold text-slate-900">
+                              {lead.name || 'Unnamed Inquiry'}
+                            </p>
+                            <p className="text-[11px] font-semibold text-slate-500">
+                              {lead.username ? `@${lead.username}` : lead.igScopedUserId}
+                            </p>
+                          </div>
+                          {lead.interest && (
+                            <span className="rounded-lg bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[#E1306C]">
+                              {lead.interest}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="text-xs text-slate-600 space-y-0.5">
+                          {lead.phone && <p className="font-mono font-semibold">{lead.phone}</p>}
+                          {lead.email && <p className="truncate">{lead.email}</p>}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60">
+                          <button
+                            onClick={() => onOpenChat(lead.conversationId)}
+                            className="text-xs font-bold text-[#833AB4] hover:underline"
+                          >
+                            Open DM
+                          </button>
+                          {meta.next && (
+                            <button
+                              onClick={() => void handleStatusChange(lead._id, meta.next!)}
+                              className="rounded-lg ig-gradient px-2.5 py-1 text-[11px] font-bold text-white hover:brightness-110 transition"
+                            >
+                              {meta.nextLabel}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        /* Table Mode */
+        <div className="space-y-3">
+          <div className="inline-flex rounded-xl bg-white p-1 studio-card">
+            {(['all', 'new', 'contacted', 'enrolled'] as const).map((st) => (
+              <button
+                key={st}
+                onClick={() => setStatusFilter(st)}
+                className={`rounded-lg px-3.5 py-1 text-xs font-bold capitalize transition ${
+                  statusFilter === st ? 'ig-gradient text-white' : 'text-slate-600'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+
+          <div className="studio-card rounded-2xl overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="px-6 py-3.5">Student</th>
+                    <th className="px-6 py-3.5">Contact</th>
+                    <th className="px-6 py-3.5">Interest</th>
+                    <th className="px-6 py-3.5">Status</th>
+                    <th className="px-6 py-3.5 text-right">Thread</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filtered.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-6 py-12 text-center text-slate-500">
+                        No matching leads.
                       </td>
-                      <td className="px-6 py-4 space-y-0.5">
-                        <p className="font-mono font-semibold text-[#181833]">
-                          {lead.phone || '—'}
-                        </p>
-                        <p className="text-[#5B5E7D]">{lead.email || '—'}</p>
-                      </td>
-                      <td className="px-6 py-4 font-bold text-[#5246AD]">
-                        {lead.interest || '—'}
-                      </td>
-                      <td className="px-6 py-4 text-[#5B5E7D] max-w-xs truncate">
-                        {lead.notes || '—'}
-                      </td>
-                      <td className="px-6 py-4">
-                        <div
-                          className={`inline-flex items-center gap-2 rounded-full px-3 py-1 ${badge.bg} ${badge.text}`}
-                        >
-                          <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
+                    </tr>
+                  ) : (
+                    filtered.map((lead) => (
+                      <tr key={lead._id} className="hover:bg-slate-50/70">
+                        <td className="px-6 py-3.5">
+                          <p className="font-bold text-slate-900">
+                            {lead.name || 'Unnamed Inquiry'}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {lead.username ? `@${lead.username}` : lead.igScopedUserId}
+                          </p>
+                        </td>
+                        <td className="px-6 py-3.5">
+                          <p className="font-mono font-semibold text-slate-800">
+                            {lead.phone || '—'}
+                          </p>
+                          <p className="text-slate-500">{lead.email || '—'}</p>
+                        </td>
+                        <td className="px-6 py-3.5 font-bold text-[#E1306C]">
+                          {lead.interest || '—'}
+                        </td>
+                        <td className="px-6 py-3.5">
                           <select
                             value={lead.status}
                             onChange={(e) =>
                               void handleStatusChange(lead._id, e.target.value as LeadStatus)
                             }
-                            className="bg-transparent text-xs font-bold capitalize focus:outline-none cursor-pointer"
+                            className={`rounded-full px-3 py-1 text-xs font-bold capitalize cursor-pointer focus:outline-none ${STAGE_META[lead.status].badge}`}
                           >
-                            <option value="new" className="bg-white text-[#181833]">
-                              new
-                            </option>
-                            <option value="contacted" className="bg-white text-[#181833]">
-                              contacted
-                            </option>
-                            <option value="enrolled" className="bg-white text-[#181833]">
-                              enrolled
-                            </option>
+                            <option value="new">new</option>
+                            <option value="contacted">contacted</option>
+                            <option value="enrolled">enrolled</option>
                           </select>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <button
-                          onClick={() => onOpenChat(lead.conversationId)}
-                          className="rounded-lg bg-[#EEF0FB] px-3.5 py-1.5 text-xs font-semibold text-[#5246AD] transition hover:bg-[#5246AD] hover:text-white"
-                        >
-                          Open Chat &rarr;
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+                        </td>
+                        <td className="px-6 py-3.5 text-right">
+                          <button
+                            onClick={() => onOpenChat(lead.conversationId)}
+                            className="rounded-lg bg-purple-50 px-3 py-1.5 font-bold text-[#833AB4] hover:bg-[#833AB4] hover:text-white transition"
+                          >
+                            Open Chat &rarr;
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

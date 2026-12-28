@@ -9,8 +9,8 @@ export default {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       boxShadow: {
-        studio: '0 10px 30px -10px rgba(74, 64, 150, 0.08), 0 2px 8px -2px rgba(24, 24, 51, 0.04)',
-        float: '0 22px 44px -14px rgba(74, 64, 150, 0.16), 0 4px 12px -4px rgba(24, 24, 51, 0.05)',
+        studio: '0 8px 26px -8px rgba(131, 58, 180, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04)',
+        float: '0 20px 44px -14px rgba(193, 53, 132, 0.16), 0 4px 12px rgba(15, 23, 42, 0.05)',
       },
     },
   },
