@@ -6,10 +6,10 @@ interface LeadsViewProps {
   onOpenChat: (conversationId: string) => void;
 }
 
-const STATUS_DOT: Record<LeadStatus, string> = {
-  new: 'bg-[#F59E0B]',
-  contacted: 'bg-[#F0643E]',
-  enrolled: 'bg-white',
+const STATUS_BADGE: Record<LeadStatus, { bg: string; text: string; dot: string }> = {
+  new: { bg: 'bg-[#EEF0FB]', text: 'text-[#5246AD]', dot: 'bg-[#5246AD]' },
+  contacted: { bg: 'bg-[#FFF1F4]', text: 'text-[#E11D48]', dot: 'bg-[#FF6384]' },
+  enrolled: { bg: 'bg-[#DCFCE7]', text: 'text-[#15803D]', dot: 'bg-[#22C55E]' },
 };
 
 export function LeadsView({ onOpenChat }: LeadsViewProps) {
@@ -62,76 +62,58 @@ export function LeadsView({ onOpenChat }: LeadsViewProps) {
   }
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="animate-text-reveal font-display text-4xl sm:text-5xl text-[#FAFAFA]">
-            Student <span className="italic text-shimmer">Pipeline</span>
-          </h1>
-          <p className="text-xs text-[#71717A] mt-1">
-            Automatically captured from multi-turn Instagram DM conversations.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-full border border-white/10 bg-[#121216] p-1">
-            {(['all', 'new', 'contacted', 'enrolled'] as const).map((st) => (
-              <button
-                key={st}
-                onClick={() => setStatusFilter(st)}
-                className={`rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition-all duration-200 ${
-                  statusFilter === st
-                    ? 'bg-gradient-to-r from-[#F0643E] to-[#F59E0B] text-white shadow-sm'
-                    : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
-                }`}
-              >
-                {st}
-              </button>
-            ))}
-          </div>
-
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, phone, email, batch..."
-            className="w-full sm:w-72 rounded-full border border-white/10 bg-[#121216] px-4 py-2 text-xs text-[#FAFAFA] placeholder-[#52525B] focus:border-[#F0643E] focus:outline-none"
-          />
-        </div>
-      </div>
-
-      {/* Unified Monochrome + Copper Accent KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { label: 'Total Captured', value: counts.total, highlight: true },
-          { label: 'New Inquiries', value: counts.new, highlight: false },
-          { label: 'Contacted', value: counts.contacted, highlight: false },
-          { label: 'Enrolled', value: counts.enrolled, highlight: false },
-        ].map((card, i) => (
-          <div
-            key={card.label}
-            style={{ animationDelay: `${i * 45}ms` }}
-            className="animate-fade-up studio-card studio-card-hover rounded-2xl p-5"
-          >
-            <p className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
-              {card.label}
-            </p>
-            <p
-              className={`mt-2 font-display text-4xl ${
-                card.highlight ? 'text-shimmer' : 'text-[#FAFAFA]'
+    <div className="w-full px-5 sm:px-8 py-4 pb-8 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="inline-flex rounded-xl bg-white p-1 shadow-studio">
+          {(['all', 'new', 'contacted', 'enrolled'] as const).map((st) => (
+            <button
+              key={st}
+              onClick={() => setStatusFilter(st)}
+              className={`rounded-lg px-4 py-1.5 text-xs font-semibold capitalize transition ${
+                statusFilter === st
+                  ? 'hero-indigo text-white'
+                  : 'text-[#646787] hover:text-[#181833]'
               }`}
             >
-              {card.value}
-            </p>
-          </div>
-        ))}
+              {st}
+            </button>
+          ))}
+        </div>
+
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search name, phone, email, batch..."
+          className="w-full sm:w-80 rounded-xl bg-white px-4 py-2.5 text-xs font-medium text-[#181833] placeholder-[#7A7D9C] shadow-studio focus:outline-none focus:ring-2 focus:ring-[#5246AD]/30"
+        />
       </div>
 
-      {/* Table */}
-      <div className="studio-card rounded-3xl overflow-hidden">
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="hero-indigo rounded-[20px] p-5 text-white">
+          <p className="text-xs font-medium text-white/80">Total Captured</p>
+          <p className="mt-1.5 text-3xl font-extrabold">{counts.total}</p>
+        </div>
+        <div className="studio-card studio-card-hover rounded-[20px] p-5">
+          <p className="text-xs font-semibold text-[#6A6C8E]">New Inquiries</p>
+          <p className="mt-1.5 text-3xl font-extrabold text-[#5246AD]">{counts.new}</p>
+        </div>
+        <div className="studio-card studio-card-hover rounded-[20px] p-5">
+          <p className="text-xs font-semibold text-[#6A6C8E]">Contacted</p>
+          <p className="mt-1.5 text-3xl font-extrabold text-[#FF6384]">{counts.contacted}</p>
+        </div>
+        <div className="studio-card studio-card-hover rounded-[20px] p-5">
+          <p className="text-xs font-semibold text-[#6A6C8E]">Enrolled</p>
+          <p className="mt-1.5 text-3xl font-extrabold text-[#16A34A]">{counts.enrolled}</p>
+        </div>
+      </div>
+
+      {/* Leads Table */}
+      <div className="studio-card rounded-[22px] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/10 bg-[#0D0D11] font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+            <thead className="bg-[#F6F7FC] text-[11px] font-bold uppercase tracking-wider text-[#646787]">
               <tr>
                 <th className="px-6 py-4">Student</th>
                 <th className="px-6 py-4">Contact</th>
@@ -141,66 +123,80 @@ export function LeadsView({ onOpenChat }: LeadsViewProps) {
                 <th className="px-6 py-4 text-right">Thread</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-[#EEF1F8]">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-[#71717A]">
+                  <td colSpan={6} className="px-6 py-12 text-center text-[#6A6C8E]">
                     Loading student pipeline...
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-14 text-center text-[#71717A]">
-                    No leads captured yet. Once students share contact details in DMs, they appear here.
+                  <td colSpan={6} className="px-6 py-14 text-center text-[#6A6C8E]">
+                    No leads captured yet. Once students share contact details in DMs, they appear
+                    here.
                   </td>
                 </tr>
               ) : (
-                filtered.map((lead) => (
-                  <tr key={lead._id} className="transition-colors hover:bg-white/[0.025]">
-                    <td className="px-6 py-4">
-                      <p className="font-bold text-[#FAFAFA] text-sm">
-                        {lead.name || 'Unnamed Inquiry'}
-                      </p>
-                      <p className="font-mono text-[11px] text-[#71717A]">
-                        {lead.username ? `@${lead.username}` : lead.igScopedUserId}
-                      </p>
-                    </td>
-                    <td className="px-6 py-4 space-y-0.5">
-                      <p className="font-mono text-[#FAFAFA]">{lead.phone || '—'}</p>
-                      <p className="text-[#A1A1AA]">{lead.email || '—'}</p>
-                    </td>
-                    <td className="px-6 py-4 font-semibold text-[#F0643E]">
-                      {lead.interest || '—'}
-                    </td>
-                    <td className="px-6 py-4 text-[#A1A1AA] max-w-xs truncate">
-                      {lead.notes || '—'}
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#09090B] px-3 py-1">
-                        <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[lead.status]}`} />
-                        <select
-                          value={lead.status}
-                          onChange={(e) =>
-                            void handleStatusChange(lead._id, e.target.value as LeadStatus)
-                          }
-                          className="bg-transparent text-xs font-semibold capitalize text-[#FAFAFA] focus:outline-none cursor-pointer"
+                filtered.map((lead) => {
+                  const badge = STATUS_BADGE[lead.status];
+                  return (
+                    <tr key={lead._id} className="transition-colors hover:bg-[#F9FAFD]">
+                      <td className="px-6 py-4">
+                        <p className="font-bold text-[#181833] text-sm">
+                          {lead.name || 'Unnamed Inquiry'}
+                        </p>
+                        <p className="font-mono text-[11px] text-[#6A6C8E]">
+                          {lead.username ? `@${lead.username}` : lead.igScopedUserId}
+                        </p>
+                      </td>
+                      <td className="px-6 py-4 space-y-0.5">
+                        <p className="font-mono font-semibold text-[#181833]">
+                          {lead.phone || '—'}
+                        </p>
+                        <p className="text-[#5B5E7D]">{lead.email || '—'}</p>
+                      </td>
+                      <td className="px-6 py-4 font-bold text-[#5246AD]">
+                        {lead.interest || '—'}
+                      </td>
+                      <td className="px-6 py-4 text-[#5B5E7D] max-w-xs truncate">
+                        {lead.notes || '—'}
+                      </td>
+                      <td className="px-6 py-4">
+                        <div
+                          className={`inline-flex items-center gap-2 rounded-full px-3 py-1 ${badge.bg} ${badge.text}`}
                         >
-                          <option value="new" className="bg-[#121216]">new</option>
-                          <option value="contacted" className="bg-[#121216]">contacted</option>
-                          <option value="enrolled" className="bg-[#121216]">enrolled</option>
-                        </select>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <button
-                        onClick={() => onOpenChat(lead.conversationId)}
-                        className="rounded-full border border-white/15 bg-[#18181D] px-3.5 py-1.5 text-xs font-semibold text-[#FAFAFA] transition-all duration-200 hover:border-[#F0643E] hover:text-[#F0643E] active:scale-[0.97]"
-                      >
-                        Open Chat →
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                          <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
+                          <select
+                            value={lead.status}
+                            onChange={(e) =>
+                              void handleStatusChange(lead._id, e.target.value as LeadStatus)
+                            }
+                            className="bg-transparent text-xs font-bold capitalize focus:outline-none cursor-pointer"
+                          >
+                            <option value="new" className="bg-white text-[#181833]">
+                              new
+                            </option>
+                            <option value="contacted" className="bg-white text-[#181833]">
+                              contacted
+                            </option>
+                            <option value="enrolled" className="bg-white text-[#181833]">
+                              enrolled
+                            </option>
+                          </select>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <button
+                          onClick={() => onOpenChat(lead.conversationId)}
+                          className="rounded-lg bg-[#EEF0FB] px-3.5 py-1.5 text-xs font-semibold text-[#5246AD] transition hover:bg-[#5246AD] hover:text-white"
+                        >
+                          Open Chat &rarr;
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

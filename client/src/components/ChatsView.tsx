@@ -155,15 +155,13 @@ export function ChatsView({ selectedChatId, onSelectChat }: ChatsViewProps) {
   }
 
   return (
-    <div className="w-full h-[calc(100vh-4rem)] grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+    <div className="w-full h-[calc(100vh-5.5rem)] px-5 sm:px-8 pb-5 pt-2 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-hidden">
       {/* Left: Conversations List */}
-      <aside className="lg:col-span-3 border-r border-white/10 bg-[#0D0D11]/90 backdrop-blur flex flex-col min-h-0">
-        <div className="p-4 border-b border-white/10 space-y-3">
+      <aside className="lg:col-span-3 studio-card rounded-[20px] flex flex-col min-h-0 overflow-hidden">
+        <div className="p-4 border-b border-[#EEF1F8] space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="animate-text-reveal font-display text-2xl text-[#FAFAFA]">
-              Inbox <span className="italic text-shimmer">Threads</span>
-            </h2>
-            <span className="font-mono text-[11px] rounded-full bg-[#18181D] border border-white/10 px-2.5 py-0.5 text-[#A1A1AA]">
+            <h2 className="text-sm font-bold text-[#181833]">Conversations</h2>
+            <span className="rounded-full bg-[#EEF1F8] px-2.5 py-0.5 text-[11px] font-bold text-[#5246AD]">
               {filteredChats.length}
             </span>
           </div>
@@ -172,17 +170,17 @@ export function ChatsView({ selectedChatId, onSelectChat }: ChatsViewProps) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search @handle or message..."
-            className="w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 py-2 text-xs text-[#FAFAFA] placeholder-[#52525B] transition focus:border-[#F0643E] focus:outline-none"
+            className="w-full rounded-xl bg-[#F4F6FB] px-3.5 py-2 text-xs text-[#181833] placeholder-[#7A7D9C] focus:outline-none focus:ring-2 focus:ring-[#5246AD]/30"
           />
-          <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#09090B] p-1 border border-white/10">
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#EEF1F8] p-1">
             {(['all', 'active', 'paused'] as const).map((mode) => (
               <button
                 key={mode}
                 onClick={() => setFilterMode(mode)}
-                className={`rounded-lg py-1 text-[11px] font-semibold capitalize transition-all duration-200 ${
+                className={`rounded-lg py-1 text-[11px] font-semibold capitalize transition ${
                   filterMode === mode
-                    ? 'bg-[#1D1D22] text-[#FAFAFA] shadow-sm'
-                    : 'text-[#71717A] hover:text-[#FAFAFA]'
+                    ? 'bg-[#5246AD] text-white shadow-sm'
+                    : 'text-[#646787] hover:text-[#181833]'
                 }`}
               >
                 {mode}
@@ -191,9 +189,9 @@ export function ChatsView({ selectedChatId, onSelectChat }: ChatsViewProps) {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
+        <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
           {filteredChats.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#52525B]">
+            <div className="p-8 text-center text-xs text-[#6A6C8E]">
               No conversations match your filter.
             </div>
           ) : (
@@ -204,44 +202,46 @@ export function ChatsView({ selectedChatId, onSelectChat }: ChatsViewProps) {
                 <button
                   key={c._id}
                   onClick={() => onSelectChat(c._id)}
-                  className={`w-full text-left rounded-2xl p-3.5 transition-all duration-200 flex items-start gap-3 ${
-                    selected
-                      ? 'bg-[#18181D] border border-[#F0643E]/40 shadow-studio'
-                      : 'hover:bg-[#141418] border border-transparent'
+                  className={`w-full text-left rounded-xl p-3 transition flex items-start gap-3 ${
+                    selected ? 'bg-[#EEF0FB]' : 'hover:bg-[#F7F8FC]'
                   }`}
                 >
                   <div
-                    className={`shrink-0 h-10 w-10 rounded-full p-[1.5px] ${
+                    className={`shrink-0 h-10 w-10 rounded-full flex items-center justify-center font-bold text-xs ${
                       c.within24hWindow
-                        ? 'bg-gradient-to-tr from-[#F0643E] to-[#F59E0B]'
-                        : 'bg-white/15'
+                        ? 'bg-[#5246AD] text-white'
+                        : 'bg-[#EEF1F8] text-[#4A4C6E]'
                     }`}
                   >
-                    <div className="h-full w-full rounded-full bg-[#0D0D11] flex items-center justify-center font-bold text-xs text-[#FAFAFA]">
-                      {initials(c.username, c.lead?.name)}
-                    </div>
+                    {initials(c.username, c.lead?.name)}
                   </div>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-xs text-[#FAFAFA] truncate">
+                      <span className="font-bold text-xs text-[#181833] truncate">
                         {displayName}
                       </span>
-                      <span className="inline-flex items-center gap-1.5 shrink-0 font-mono text-[10px] text-[#A1A1AA]">
+                      <span
+                        className={`inline-flex items-center gap-1 shrink-0 text-[10px] font-bold ${
+                          c.botPaused ? 'text-[#E11D48]' : 'text-[#5246AD]'
+                        }`}
+                      >
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${
-                            c.botPaused ? 'bg-[#F59E0B]' : 'bg-[#F0643E]'
+                            c.botPaused ? 'bg-[#FF6384]' : 'bg-[#22C55E]'
                           }`}
                         />
                         {c.botPaused ? 'Paused' : 'Auto'}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-[#A1A1AA] line-clamp-1">
+                    <p className="mt-0.5 text-xs text-[#5B5E7D] line-clamp-1">
                       {c.lastMessagePreview || 'No messages yet'}
                     </p>
-                    <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-[#52525B]">
+                    <div className="mt-1 flex items-center justify-between text-[10px] font-medium text-[#7A7D9C]">
                       <span>{formatTime(c.updatedAt)}</span>
-                      {c.within24hWindow && <span className="text-[#F59E0B]">24h open</span>}
+                      {c.within24hWindow && (
+                        <span className="text-[#16A34A] font-semibold">24h open</span>
+                      )}
                     </div>
                   </div>
                 </button>
@@ -252,39 +252,45 @@ export function ChatsView({ selectedChatId, onSelectChat }: ChatsViewProps) {
       </aside>
 
       {/* Center: Active Conversation Thread */}
-      <section className="lg:col-span-6 flex flex-col bg-[#09090B]/75 backdrop-blur-sm min-h-0">
+      <section className="lg:col-span-6 studio-card rounded-[20px] flex flex-col min-h-0 overflow-hidden">
         {!activeChat ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-            <div className="h-14 w-14 rounded-2xl bg-[#141418] border border-white/10 flex items-center justify-center font-display text-3xl italic text-[#F0643E]">
+            <div className="h-12 w-12 rounded-2xl hero-indigo text-white flex items-center justify-center text-lg font-extrabold">
               A
             </div>
-            <p className="mt-3 text-sm font-semibold text-[#FAFAFA]">Select a conversation</p>
-            <p className="mt-1 text-xs text-[#71717A] max-w-xs">
+            <p className="mt-3 text-sm font-bold text-[#181833]">Select a conversation</p>
+            <p className="mt-1 text-xs text-[#646787] max-w-xs">
               Inspect AI replies, pause automation for human takeover, or send a manual DM.
             </p>
           </div>
         ) : (
           <>
-            <header className="px-6 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-[#0D0D11]/90">
+            <header className="px-5 py-3.5 border-b border-[#EEF1F8] flex flex-wrap items-center justify-between gap-3 bg-white">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-gradient-to-br from-[#F0643E] to-[#F59E0B] text-white flex items-center justify-center text-xs font-bold">
+                <div className="h-10 w-10 rounded-full hero-indigo text-white flex items-center justify-center text-xs font-bold">
                   {initials(activeChat.username, lead?.name)}
                 </div>
                 <div>
-                  <div className="flex items-center gap-2.5">
-                    <h3 className="text-sm font-bold text-[#FAFAFA]">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-[#181833]">
                       {activeChat.username ? `@${activeChat.username}` : activeChat.igScopedUserId}
                     </h3>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#18181D] px-2.5 py-0.5 text-[10px] font-medium text-[#D4D4D8]">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                        activeChat.within24hWindow
+                          ? 'bg-[#DCFCE7] text-[#15803D]'
+                          : 'bg-[#EEF1F8] text-[#646787]'
+                      }`}
+                    >
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${
-                          activeChat.within24hWindow ? 'bg-[#F0643E]' : 'bg-[#52525B]'
+                          activeChat.within24hWindow ? 'bg-[#22C55E]' : 'bg-[#94A3B8]'
                         }`}
                       />
                       {activeChat.within24hWindow ? '24h Open' : '24h Closed'}
                     </span>
                   </div>
-                  <p className="font-mono text-[10px] text-[#71717A] mt-0.5">
+                  <p className="font-mono text-[10px] text-[#6A6C8E] mt-0.5">
                     IGSID: {activeChat.igScopedUserId}
                   </p>
                 </div>
@@ -293,10 +299,10 @@ export function ChatsView({ selectedChatId, onSelectChat }: ChatsViewProps) {
               <button
                 onClick={handleTogglePause}
                 disabled={togglingPause}
-                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-[0.97] border ${
+                className={`rounded-xl px-4 py-2 text-xs font-semibold transition active:scale-[0.98] ${
                   activeChat.botPaused
-                    ? 'bg-gradient-to-r from-[#F0643E] to-[#F59E0B] border-transparent text-white shadow-sm'
-                    : 'bg-[#18181D] border-white/15 text-[#FAFAFA] hover:border-[#F0643E]'
+                    ? 'hero-coral text-white'
+                    : 'bg-[#EEF0FB] text-[#5246AD] hover:bg-[#5246AD] hover:text-white'
                 }`}
               >
                 {togglingPause
@@ -308,29 +314,29 @@ export function ChatsView({ selectedChatId, onSelectChat }: ChatsViewProps) {
             </header>
 
             {activeChat.botPaused && (
-              <div className="px-6 py-2 bg-[#16161B] border-b border-white/10 flex items-center gap-2 text-xs text-[#E4E4E7] animate-fade-in">
-                <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
+              <div className="px-5 py-2 bg-[#FFF1F4] border-b border-[#FFD6DF] flex items-center gap-2 text-xs font-medium text-[#BE123C]">
+                <span className="h-2 w-2 rounded-full bg-[#FF6384]" />
                 <span>
                   <strong>Human takeover active</strong>
-                  {activeChat.pauseReason ? ` (${activeChat.pauseReason.replace('_', ' ')})` : ''} — AI
-                  replies are paused for this student.
+                  {activeChat.pauseReason ? ` (${activeChat.pauseReason.replace('_', ' ')})` : ''} —
+                  AI replies are paused for this student.
                 </span>
               </div>
             )}
 
             {banner && (
               <div
-                className={`mx-6 mt-3 animate-fade-in rounded-xl px-4 py-2.5 text-xs font-medium border bg-[#16161B] ${
+                className={`mx-5 mt-3 animate-fade-in rounded-xl px-4 py-2 text-xs font-semibold ${
                   banner.type === 'ok'
-                    ? 'border-white/15 text-[#FAFAFA]'
-                    : 'border-[#F0643E]/40 text-[#F0643E]'
+                    ? 'bg-[#EEF0FB] text-[#5246AD]'
+                    : 'bg-[#FFF1F4] text-[#E11D48]'
                 }`}
               >
                 {banner.text}
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5 bg-[#F6F7FC]">
               {messages.map((m) => {
                 const isInbound = m.direction === 'inbound';
                 const isHuman = m.senderType === 'human';
@@ -340,29 +346,27 @@ export function ChatsView({ selectedChatId, onSelectChat }: ChatsViewProps) {
                     className={`animate-msg flex flex-col ${isInbound ? 'items-start' : 'items-end'}`}
                   >
                     <div
-                      className={`max-w-[78%] rounded-2xl px-4 py-3 text-[13px] leading-relaxed whitespace-pre-wrap transition ${
+                      className={`max-w-[78%] rounded-2xl px-4 py-3 text-[13px] leading-relaxed whitespace-pre-wrap shadow-sm ${
                         isInbound
-                          ? 'bg-[#16161B] border border-white/10 text-[#FAFAFA] rounded-bl-sm'
+                          ? 'bg-white text-[#181833] rounded-bl-sm'
                           : isHuman
-                            ? 'bg-[#FAFAFA] text-[#09090B] rounded-br-sm shadow-sm'
-                            : 'bg-gradient-to-br from-[#F0643E] to-[#D94F2B] text-white rounded-br-sm shadow-md'
+                            ? 'hero-coral text-white rounded-br-sm'
+                            : 'hero-indigo text-white rounded-br-sm'
                       }`}
                     >
-                      <div className="flex items-center gap-2 mb-1 font-mono text-[10px] uppercase tracking-wider opacity-70">
+                      <div className="flex items-center gap-2 mb-1 text-[10px] font-bold uppercase tracking-wider opacity-80">
                         <span>{isInbound ? 'Student' : isHuman ? 'Counselor' : 'Apex AI'}</span>
                         {m.replyToCommentId && <span>· Comment DM</span>}
                         {m.contextType && m.contextType !== 'dm' && (
                           <span>· {m.contextType.replace('_', ' ')}</span>
                         )}
                         {m.status === 'failed' && (
-                          <span className="rounded bg-black/25 px-1.5 py-0.5 font-semibold">
-                            Failed
-                          </span>
+                          <span className="rounded bg-black/20 px-1.5 py-0.5">Failed</span>
                         )}
                       </div>
                       {m.text}
                     </div>
-                    <span className="mt-1 font-mono text-[10px] text-[#52525B]">
+                    <span className="mt-1 text-[10px] font-medium text-[#7A7D9C]">
                       {formatTime(m.createdAt)}
                     </span>
                   </div>
@@ -371,22 +375,19 @@ export function ChatsView({ selectedChatId, onSelectChat }: ChatsViewProps) {
               <div ref={threadEndRef} />
             </div>
 
-            <form
-              onSubmit={handleSendReply}
-              className="p-4 border-t border-white/10 bg-[#0D0D11]/90"
-            >
-              <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-[#09090B] p-1.5 focus-within:border-[#F0643E] transition-all duration-200">
+            <form onSubmit={handleSendReply} className="p-3.5 border-t border-[#EEF1F8] bg-white">
+              <div className="flex items-center gap-2 rounded-xl bg-[#F4F6FB] p-1.5 focus-within:ring-2 focus-within:ring-[#5246AD]/30">
                 <input
                   type="text"
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
                   placeholder="Reply manually as counselor (automatically pauses AI)..."
-                  className="flex-1 bg-transparent px-3 py-2 text-sm text-[#FAFAFA] placeholder-[#52525B] focus:outline-none"
+                  className="flex-1 bg-transparent px-3 py-2 text-sm text-[#181833] placeholder-[#7A7D9C] focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={sending || !replyText.trim()}
-                  className="rounded-xl bg-gradient-to-r from-[#F0643E] to-[#F59E0B] px-5 py-2 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:brightness-110 active:scale-[0.97] disabled:opacity-40"
+                  className="rounded-lg hero-indigo px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-45"
                 >
                   {sending ? 'Sending...' : 'Send DM'}
                 </button>
@@ -397,49 +398,57 @@ export function ChatsView({ selectedChatId, onSelectChat }: ChatsViewProps) {
       </section>
 
       {/* Right: Student Lead Dossier */}
-      <aside className="lg:col-span-3 border-l border-white/10 bg-[#0D0D11]/90 backdrop-blur p-5 overflow-y-auto">
-        <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#71717A] mb-4">
-          Student Dossier
-        </h3>
+      <aside className="lg:col-span-3 studio-card rounded-[20px] p-5 overflow-y-auto space-y-4">
+        <h3 className="text-sm font-bold text-[#181833]">Student Dossier</h3>
         {!activeChat ? (
-          <p className="text-xs text-[#52525B]">Select a conversation to view lead details.</p>
+          <p className="text-xs text-[#6A6C8E]">Select a conversation to view lead details.</p>
         ) : !lead ? (
-          <div className="studio-card rounded-2xl border-dashed p-5 text-xs text-[#71717A] leading-relaxed">
+          <div className="rounded-xl bg-[#F6F7FC] p-4 text-xs text-[#5B5E7D] leading-relaxed">
             No contact details extracted yet. When the student mentions their name, phone, email, or
-            target JEE batch, the AI captures it here automatically.
+            target JEE batch, it appears here automatically.
           </div>
         ) : (
           <div className="space-y-4 animate-fade-in">
-            <div className="studio-card rounded-2xl p-4 space-y-3 text-xs">
+            <div className="rounded-xl bg-[#F6F7FC] p-4 space-y-3 text-xs">
               <div>
-                <span className="font-mono text-[10px] uppercase text-[#71717A]">Full Name</span>
-                <p className="text-sm font-bold text-[#FAFAFA] mt-0.5">{lead.name || '—'}</p>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#6A6C8E]">
+                  Full Name
+                </span>
+                <p className="text-sm font-bold text-[#181833] mt-0.5">{lead.name || '—'}</p>
               </div>
               <div>
-                <span className="font-mono text-[10px] uppercase text-[#71717A]">Phone</span>
-                <p className="font-mono text-xs text-[#FAFAFA] mt-0.5">{lead.phone || '—'}</p>
-              </div>
-              <div>
-                <span className="font-mono text-[10px] uppercase text-[#71717A]">Email</span>
-                <p className="text-xs text-[#D4D4D8] break-all mt-0.5">{lead.email || '—'}</p>
-              </div>
-              <div>
-                <span className="font-mono text-[10px] uppercase text-[#71717A]">Batch Interest</span>
-                <p className="text-xs font-semibold text-[#F0643E] mt-0.5">
-                  {lead.interest || '—'}
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#6A6C8E]">
+                  Phone
+                </span>
+                <p className="font-mono text-xs font-semibold text-[#181833] mt-0.5">
+                  {lead.phone || '—'}
                 </p>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#6A6C8E]">
+                  Email
+                </span>
+                <p className="text-xs font-medium text-[#363858] break-all mt-0.5">
+                  {lead.email || '—'}
+                </p>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#6A6C8E]">
+                  Batch Interest
+                </span>
+                <p className="text-xs font-bold text-[#5246AD] mt-0.5">{lead.interest || '—'}</p>
               </div>
             </div>
 
-            <div className="studio-card space-y-3 rounded-2xl p-4">
+            <div className="space-y-3">
               <div>
-                <label className="block font-mono text-[10px] uppercase text-[#71717A] mb-1">
+                <label className="block text-[11px] font-bold text-[#4A4C6E] mb-1">
                   Pipeline Status
                 </label>
                 <select
                   value={leadStatus}
                   onChange={(e) => setLeadStatus(e.target.value as LeadStatus)}
-                  className="w-full rounded-xl border border-white/10 bg-[#09090B] px-3 py-2 text-xs font-semibold text-[#FAFAFA] focus:border-[#F0643E] focus:outline-none"
+                  className="w-full rounded-xl bg-[#F4F6FB] px-3 py-2 text-xs font-semibold text-[#181833] focus:outline-none focus:ring-2 focus:ring-[#5246AD]/30"
                 >
                   <option value="new">New Inquiry</option>
                   <option value="contacted">Contacted</option>
@@ -448,14 +457,14 @@ export function ChatsView({ selectedChatId, onSelectChat }: ChatsViewProps) {
               </div>
 
               <div>
-                <label className="block font-mono text-[10px] uppercase text-[#71717A] mb-1">
+                <label className="block text-[11px] font-bold text-[#4A4C6E] mb-1">
                   Counselor Notes
                 </label>
                 <textarea
                   rows={4}
                   value={leadNotes}
                   onChange={(e) => setLeadNotes(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#09090B] px-3 py-2 text-xs text-[#FAFAFA] placeholder-[#52525B] focus:border-[#F0643E] focus:outline-none"
+                  className="w-full rounded-xl bg-[#F4F6FB] px-3 py-2 text-xs text-[#181833] placeholder-[#7A7D9C] focus:outline-none focus:ring-2 focus:ring-[#5246AD]/30"
                   placeholder="Preferred batch, follow-up call summary..."
                 />
               </div>
@@ -463,7 +472,7 @@ export function ChatsView({ selectedChatId, onSelectChat }: ChatsViewProps) {
               <button
                 onClick={handleSaveLead}
                 disabled={savingLead}
-                className="w-full rounded-xl bg-gradient-to-r from-[#F0643E] to-[#F59E0B] hover:brightness-110 px-3 py-2 text-xs font-semibold text-white transition-all duration-200 active:scale-[0.98]"
+                className="w-full rounded-xl hero-indigo py-2.5 text-xs font-semibold text-white hover:brightness-110 transition active:scale-[0.98]"
               >
                 {savingLead ? 'Saving...' : 'Save Dossier'}
               </button>

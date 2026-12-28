@@ -26,7 +26,7 @@ export function InteractiveBackground() {
     let particles: Particle[] = [];
 
     const pointer = { x: -9999, y: -9999, active: false };
-    const glow = { x: width * 0.5, y: height * 0.35 };
+    const glow = { x: width * 0.45, y: height * 0.3 };
 
     function buildGrid() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -36,7 +36,7 @@ export function InteractiveBackground() {
       canvas!.height = Math.floor(height * dpr);
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const spacing = 46;
+      const spacing = 48;
       const cols = Math.ceil(width / spacing) + 1;
       const rows = Math.ceil(height / spacing) + 1;
       const next: Particle[] = [];
@@ -52,7 +52,7 @@ export function InteractiveBackground() {
             originY: oy,
             vx: 0,
             vy: 0,
-            size: (r + c) % 5 === 0 ? 1.7 : 1.15,
+            size: (r + c) % 5 === 0 ? 1.8 : 1.2,
             accent: (r * 7 + c * 3) % 11 === 0,
           });
         }
@@ -73,16 +73,15 @@ export function InteractiveBackground() {
     function render(time: number) {
       ctx!.clearRect(0, 0, width, height);
 
-      // Smoothly follow cursor for subtle ambient spotlight
-      const targetGlowX = pointer.active ? pointer.x : width * 0.5 + Math.sin(time * 0.0003) * 120;
-      const targetGlowY = pointer.active ? pointer.y : height * 0.35 + Math.cos(time * 0.00025) * 80;
+      const targetGlowX = pointer.active ? pointer.x : width * 0.48 + Math.sin(time * 0.0003) * 110;
+      const targetGlowY = pointer.active ? pointer.y : height * 0.32 + Math.cos(time * 0.00025) * 70;
       glow.x += (targetGlowX - glow.x) * 0.08;
       glow.y += (targetGlowY - glow.y) * 0.08;
 
       const radial = ctx!.createRadialGradient(glow.x, glow.y, 0, glow.x, glow.y, 340);
-      radial.addColorStop(0, 'rgba(240, 100, 62, 0.11)');
-      radial.addColorStop(0.45, 'rgba(245, 158, 11, 0.045)');
-      radial.addColorStop(1, 'rgba(9, 9, 11, 0)');
+      radial.addColorStop(0, 'rgba(91, 80, 180, 0.09)');
+      radial.addColorStop(0.45, 'rgba(255, 107, 139, 0.04)');
+      radial.addColorStop(1, 'rgba(238, 241, 248, 0)');
       ctx!.fillStyle = radial;
       ctx!.fillRect(0, 0, width, height);
 
@@ -104,9 +103,8 @@ export function InteractiveBackground() {
           }
         }
 
-        // Subtle ambient drift + spring back to grid origin
-        const driftX = Math.sin(time * 0.0008 + p.originY * 0.015) * 2.2;
-        const driftY = Math.cos(time * 0.0007 + p.originX * 0.015) * 2.2;
+        const driftX = Math.sin(time * 0.0008 + p.originY * 0.015) * 2.0;
+        const driftY = Math.cos(time * 0.0007 + p.originX * 0.015) * 2.0;
         p.vx += (p.originX + driftX - p.x) * 0.055;
         p.vy += (p.originY + driftY - p.y) * 0.055;
         p.vx *= 0.84;
@@ -114,7 +112,6 @@ export function InteractiveBackground() {
         p.x += p.vx;
         p.y += p.vy;
 
-        // Brighten & connect particles near cursor disturbance
         const dCursor = pointer.active
           ? Math.hypot(p.x - pointer.x, p.y - pointer.y)
           : 9999;
@@ -125,18 +122,20 @@ export function InteractiveBackground() {
           ctx!.moveTo(p.x, p.y);
           ctx!.lineTo(p.originX, p.originY);
           ctx!.strokeStyle = p.accent
-            ? `rgba(245, 158, 11, ${proximity * 0.35})`
-            : `rgba(240, 100, 62, ${proximity * 0.25})`;
-          ctx!.lineWidth = 0.8;
+            ? `rgba(255, 107, 139, ${proximity * 0.4})`
+            : `rgba(91, 80, 180, ${proximity * 0.28})`;
+          ctx!.lineWidth = 0.9;
           ctx!.stroke();
         }
 
         ctx!.beginPath();
         ctx!.arc(p.x, p.y, p.size + proximity * 1.4, 0, Math.PI * 2);
         if (p.accent || proximity > 0.35) {
-          ctx!.fillStyle = `rgba(240, 100, 62, ${0.18 + proximity * 0.68})`;
+          ctx!.fillStyle = p.accent
+            ? `rgba(255, 107, 139, ${0.24 + proximity * 0.56})`
+            : `rgba(91, 80, 180, ${0.22 + proximity * 0.5})`;
         } else {
-          ctx!.fillStyle = `rgba(250, 250, 250, ${0.09 + proximity * 0.32})`;
+          ctx!.fillStyle = `rgba(91, 80, 180, ${0.13 + proximity * 0.25})`;
         }
         ctx!.fill();
       }

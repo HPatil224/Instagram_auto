@@ -5,12 +5,12 @@ export default {
     extend: {
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['"Instrument Serif"', 'Georgia', 'serif'],
+        display: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       boxShadow: {
-        studio: 'inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 30px -10px rgba(0, 0, 0, 0.55)',
-        float: 'inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -12px rgba(0, 0, 0, 0.72)',
+        studio: '0 10px 30px -10px rgba(74, 64, 150, 0.08), 0 2px 8px -2px rgba(24, 24, 51, 0.04)',
+        float: '0 22px 44px -14px rgba(74, 64, 150, 0.16), 0 4px 12px -4px rgba(24, 24, 51, 0.05)',
       },
     },
   },
