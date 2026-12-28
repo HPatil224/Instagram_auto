@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 
-interface Particle {
+type NodeKind = 'dot' | 'ring' | 'heart' | 'plane';
+
+interface BgNode {
   x: number;
   y: number;
   originX: number;
@@ -8,7 +10,33 @@ interface Particle {
   vx: number;
   vy: number;
   size: number;
-  accent: boolean;
+  hue: 'purple' | 'pink' | 'orange';
+  kind: NodeKind;
+  phase: number;
+}
+
+const RGB: Record<BgNode['hue'], string> = {
+  purple: '131, 58, 180',
+  pink: '225, 48, 108',
+  orange: '247, 119, 55',
+};
+
+function drawMiniHeart(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x, y + r * 0.55);
+  ctx.bezierCurveTo(x - r * 1.1, y - r * 0.15, x - r * 0.65, y - r * 0.95, x, y - r * 0.35);
+  ctx.bezierCurveTo(x + r * 0.65, y - r * 0.95, x + r * 1.1, y - r * 0.15, x, y + r * 0.55);
+  ctx.stroke();
+}
+
+function drawMiniPlane(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y - r * 0.7);
+  ctx.lineTo(x - r * 0.9, y - r * 0.1);
+  ctx.lineTo(x - r * 0.1, y + r * 0.2);
+  ctx.lineTo(x + r * 0.35, y + r * 0.9);
+  ctx.closePath();
+  ctx.stroke();
 }
 
 export function InteractiveBackground() {
@@ -23,10 +51,12 @@ export function InteractiveBackground() {
     let animId = 0;
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let particles: Particle[] = [];
+    let nodes: BgNode[] = [];
+    let cols = 0;
+    let rows = 0;
 
     const pointer = { x: -9999, y: -9999, active: false };
-    const glow = { x: width * 0.5, y: height * 0.3 };
+    const glow = { x: width * 0.5, y: height * 0.32 };
 
     function buildGrid() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -36,15 +66,22 @@ export function InteractiveBackground() {
       canvas!.height = Math.floor(height * dpr);
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const spacing = 50;
-      const cols = Math.ceil(width / spacing) + 1;
-      const rows = Math.ceil(height / spacing) + 1;
-      const next: Particle[] = [];
+      const spacing = 58;
+      cols = Math.ceil(width / spacing) + 1;
+      rows = Math.ceil(height / spacing) + 1;
+      const next: BgNode[] = [];
+      const hues: BgNode['hue'][] = ['purple', 'pink', 'orange'];
 
       for (let r = 0; r < rows; r += 1) {
         for (let c = 0; c < cols; c += 1) {
-          const ox = c * spacing + (r % 2 === 0 ? 0 : spacing * 0.5);
+          const ox = c * spacing + (r % 2 === 0 ? 0 : spacing * 0.48);
           const oy = r * spacing;
+          const hash = r * 17 + c * 31;
+          let kind: NodeKind = 'dot';
+          if (hash % 23 === 0) kind = 'heart';
+          else if (hash % 29 === 0) kind = 'plane';
+          else if (hash % 13 === 0) kind = 'ring';
+
           next.push({
             x: ox,
             y: oy,
@@ -52,12 +89,14 @@ export function InteractiveBackground() {
             originY: oy,
             vx: 0,
             vy: 0,
-            size: (r + c) % 5 === 0 ? 1.8 : 1.15,
-            accent: (r * 7 + c * 3) % 11 === 0,
+            size: kind === 'dot' ? ((r + c) % 4 === 0 ? 2.4 : 1.7) : 5.2,
+            hue: hues[(r + c) % hues.length],
+            kind,
+            phase: (r * 0.6 + c * 0.4) % (Math.PI * 2),
           });
         }
       }
-      particles = next;
+      nodes = next;
     }
 
     function onMouseMove(e: MouseEvent) {
@@ -70,74 +109,112 @@ export function InteractiveBackground() {
       pointer.active = false;
     }
 
+    function connectIfNear(a: BgNode, bIdx: number, radiusMax: number, proxA: number) {
+      const b = nodes[bIdx];
+      if (!b) return;
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (dist > radiusMax) return;
+      const alpha = proxA * (1 - dist / radiusMax) * 0.34;
+      if (alpha <= 0.015) return;
+
+      ctx!.beginPath();
+      ctx!.moveTo(a.x, a.y);
+      ctx!.lineTo(b.x, b.y);
+      ctx!.strokeStyle = `rgba(${RGB[a.hue]}, ${alpha})`;
+      ctx!.lineWidth = 1;
+      ctx!.stroke();
+    }
+
     function render(time: number) {
       ctx!.clearRect(0, 0, width, height);
 
-      const targetGlowX = pointer.active ? pointer.x : width * 0.5 + Math.sin(time * 0.0003) * 110;
-      const targetGlowY = pointer.active ? pointer.y : height * 0.32 + Math.cos(time * 0.00025) * 70;
-      glow.x += (targetGlowX - glow.x) * 0.08;
-      glow.y += (targetGlowY - glow.y) * 0.08;
+      const targetX = pointer.active ? pointer.x : width * 0.5 + Math.sin(time * 0.00035) * 140;
+      const targetY = pointer.active ? pointer.y : height * 0.35 + Math.cos(time * 0.00028) * 90;
+      glow.x += (targetX - glow.x) * 0.1;
+      glow.y += (targetY - glow.y) * 0.1;
 
-      const radial = ctx!.createRadialGradient(glow.x, glow.y, 0, glow.x, glow.y, 330);
-      radial.addColorStop(0, 'rgba(225, 48, 108, 0.075)');
-      radial.addColorStop(0.45, 'rgba(131, 58, 180, 0.045)');
+      // Soft Instagram gradient spotlight following cursor smoothly
+      const radial = ctx!.createRadialGradient(glow.x, glow.y, 0, glow.x, glow.y, 320);
+      radial.addColorStop(0, 'rgba(225, 48, 108, 0.12)');
+      radial.addColorStop(0.45, 'rgba(131, 58, 180, 0.065)');
+      radial.addColorStop(0.75, 'rgba(247, 119, 55, 0.025)');
       radial.addColorStop(1, 'rgba(246, 247, 251, 0)');
       ctx!.fillStyle = radial;
       ctx!.fillRect(0, 0, width, height);
 
-      const radius = 155;
-      const radiusSq = radius * radius;
+      const repelRadius = 170;
+      const linkRadius = 230;
+      const proximities = new Float32Array(nodes.length);
 
-      for (let i = 0; i < particles.length; i += 1) {
-        const p = particles[i];
+      for (let i = 0; i < nodes.length; i += 1) {
+        const p = nodes[i];
 
         if (pointer.active) {
           const dx = p.x - pointer.x;
           const dy = p.y - pointer.y;
-          const distSq = dx * dx + dy * dy;
-          if (distSq < radiusSq && distSq > 0.01) {
-            const dist = Math.sqrt(distSq);
-            const force = (1 - dist / radius) * 3.1;
-            p.vx += (dx / dist) * force;
-            p.vy += (dy / dist) * force;
+          const dist = Math.hypot(dx, dy);
+          if (dist < repelRadius && dist > 0.01) {
+            const push = (1 - dist / repelRadius) * 3.4;
+            p.vx += (dx / dist) * push;
+            p.vy += (dy / dist) * push;
           }
+          proximities[i] = Math.max(0, 1 - dist / linkRadius);
         }
 
-        const driftX = Math.sin(time * 0.0008 + p.originY * 0.015) * 1.9;
-        const driftY = Math.cos(time * 0.0007 + p.originX * 0.015) * 1.9;
-        p.vx += (p.originX + driftX - p.x) * 0.055;
-        p.vy += (p.originY + driftY - p.y) * 0.055;
-        p.vx *= 0.84;
-        p.vy *= 0.84;
+        const driftX = Math.sin(time * 0.0008 + p.phase) * 2.4;
+        const driftY = Math.cos(time * 0.0007 + p.phase) * 2.4;
+        p.vx += (p.originX + driftX - p.x) * 0.05;
+        p.vy += (p.originY + driftY - p.y) * 0.05;
+        p.vx *= 0.85;
+        p.vy *= 0.85;
         p.x += p.vx;
         p.y += p.vy;
+      }
 
-        const dCursor = pointer.active
-          ? Math.hypot(p.x - pointer.x, p.y - pointer.y)
-          : 9999;
-        const proximity = Math.max(0, 1 - dCursor / 210);
+      // Draw neighbor social-mesh links near cursor in O(N)
+      if (pointer.active) {
+        for (let r = 0; r < rows; r += 1) {
+          for (let c = 0; c < cols; c += 1) {
+            const idx = r * cols + c;
+            const prox = proximities[idx];
+            if (prox <= 0.12) continue;
+            const a = nodes[idx];
+            if (c + 1 < cols) connectIfNear(a, idx + 1, 92, prox);
+            if (r + 1 < rows) {
+              connectIfNear(a, (r + 1) * cols + c, 92, prox);
+              if (c - 1 >= 0) connectIfNear(a, (r + 1) * cols + (c - 1), 92, prox);
+              if (c + 1 < cols) connectIfNear(a, (r + 1) * cols + (c + 1), 92, prox);
+            }
+          }
+        }
+      }
 
-        if (proximity > 0.15) {
+      // Render nodes & subtle Instagram micro-glyphs
+      for (let i = 0; i < nodes.length; i += 1) {
+        const p = nodes[i];
+        const prox = proximities[i];
+        const rgb = RGB[p.hue];
+
+        if (p.kind === 'dot') {
           ctx!.beginPath();
-          ctx!.moveTo(p.x, p.y);
-          ctx!.lineTo(p.originX, p.originY);
-          ctx!.strokeStyle = p.accent
-            ? `rgba(247, 119, 55, ${proximity * 0.38})`
-            : `rgba(225, 48, 108, ${proximity * 0.28})`;
-          ctx!.lineWidth = 0.85;
+          ctx!.arc(p.x, p.y, p.size + prox * 1.45, 0, Math.PI * 2);
+          ctx!.fillStyle = `rgba(${rgb}, ${0.22 + prox * 0.56})`;
+          ctx!.fill();
+        } else if (p.kind === 'ring') {
+          ctx!.beginPath();
+          ctx!.arc(p.x, p.y, p.size * 0.72 + prox * 1.8, 0, Math.PI * 2);
+          ctx!.strokeStyle = `rgba(${rgb}, ${0.18 + prox * 0.48})`;
+          ctx!.lineWidth = 1.35;
           ctx!.stroke();
-        }
-
-        ctx!.beginPath();
-        ctx!.arc(p.x, p.y, p.size + proximity * 1.35, 0, Math.PI * 2);
-        if (p.accent || proximity > 0.35) {
-          ctx!.fillStyle = p.accent
-            ? `rgba(247, 119, 55, ${0.24 + proximity * 0.52})`
-            : `rgba(225, 48, 108, ${0.2 + proximity * 0.5})`;
+        } else if (p.kind === 'heart') {
+          ctx!.strokeStyle = `rgba(225, 48, 108, ${0.18 + prox * 0.52})`;
+          ctx!.lineWidth = 1.3;
+          drawMiniHeart(ctx!, p.x, p.y, p.size + prox * 1.6);
         } else {
-          ctx!.fillStyle = `rgba(131, 58, 180, ${0.12 + proximity * 0.22})`;
+          ctx!.strokeStyle = `rgba(131, 58, 180, ${0.18 + prox * 0.5})`;
+          ctx!.lineWidth = 1.3;
+          drawMiniPlane(ctx!, p.x, p.y, p.size + prox * 1.6);
         }
-        ctx!.fill();
       }
 
       animId = requestAnimationFrame(render);
