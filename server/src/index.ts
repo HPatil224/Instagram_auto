@@ -3,6 +3,7 @@ import express from 'express';
 import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { connectDatabase } from './config/db.js';
 import { loadEnv } from './config/env.js';
 import { globalErrorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -15,6 +16,7 @@ import { createAutomationRouter } from './routes/automation.js';
 import { createChatsRouter } from './routes/chats.js';
 import { createCommentsRouter } from './routes/comments.js';
 import { createLeadsRouter } from './routes/leads.js';
+import { createLegalRouter } from './routes/legal.js';
 import { createLogsRouter } from './routes/logs.js';
 import { createPostsRouter } from './routes/posts.js';
 import { createRulesRouter } from './routes/rules.js';
@@ -27,6 +29,7 @@ import { PostScheduler } from './services/meta/postScheduler.js';
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(cors());
   app.use(
     express.json({
@@ -36,11 +39,13 @@ export function createApp() {
       },
     })
   );
+  app.use(express.urlencoded({ extended: false }));
 
   app.get('/health', (_req, res) => {
     res.json({ ok: true, service: 'apex-jee-ig-automation' });
   });
 
+  app.use(createLegalRouter());
   app.use('/webhooks', createWebhookRouter());
   app.use('/api/auth', createAuthRouter());
   app.use('/api/chats', requireAuth, createChatsRouter());
@@ -53,11 +58,24 @@ export function createApp() {
   app.use('/api', requireAuth, createAutomationRouter());
 
   // Serve built React frontend in production when client/dist exists
-  const clientDist = path.resolve(process.cwd(), '../client/dist');
-  if (process.env.NODE_ENV === 'production' && fs.existsSync(clientDist)) {
+  const currentDir = path.dirname(fileURLToPath(import.meta.url));
+  const clientDist = [
+    path.resolve(currentDir, '../../client/dist'),
+    path.resolve(process.cwd(), '../client/dist'),
+    path.resolve(process.cwd(), 'client/dist'),
+  ].find((dir) => fs.existsSync(dir));
+
+  if (process.env.NODE_ENV === 'production' && clientDist) {
     app.use(express.static(clientDist));
     app.get('*', (req, res, next) => {
-      if (req.path.startsWith('/api') || req.path.startsWith('/webhooks')) {
+      if (
+        req.path.startsWith('/api') ||
+        req.path.startsWith('/webhooks') ||
+        req.path === '/health' ||
+        req.path === '/privacy' ||
+        req.path === '/terms' ||
+        req.path.startsWith('/data-deletion')
+      ) {
         next();
         return;
       }
