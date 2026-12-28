@@ -123,20 +123,20 @@ export function RulesView() {
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-7">
       <div>
-        <h1 className="animate-text-reveal font-display text-4xl sm:text-5xl text-[#F4F1EA]">
+        <h1 className="animate-text-reveal font-display text-4xl sm:text-5xl text-[#FAFAFA]">
           Automation <span className="italic text-shimmer">Playbook</span>
         </h1>
-        <p className="text-xs text-[#8A867C] mt-1">
+        <p className="text-xs text-[#71717A] mt-1">
           Keyword triggers, grounded Apex JEE knowledge, DM Ice Breakers, Persistent Menu, and Spam Shield.
         </p>
       </div>
 
       {banner && (
         <div
-          className={`animate-fade-in rounded-xl border px-4 py-2.5 text-xs font-medium ${
+          className={`animate-fade-in rounded-xl border px-4 py-2.5 text-xs font-medium bg-[#141418] ${
             banner.type === 'ok'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+              ? 'border-white/15 text-[#FAFAFA]'
+              : 'border-[#F0643E]/40 text-[#F0643E]'
           }`}
         >
           {banner.text}
@@ -147,10 +147,10 @@ export function RulesView() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <section className="studio-card rounded-2xl p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#F4F1EA]">DM Ice Breakers (Mobile)</h2>
-            <span className="font-mono text-[10px] text-[#8A867C]">Max 4</span>
+            <h2 className="text-sm font-bold text-[#FAFAFA]">DM Ice Breakers (Mobile)</h2>
+            <span className="font-mono text-[10px] text-[#71717A]">Max 4</span>
           </div>
-          <p className="text-[11px] text-[#A4A096]">
+          <p className="text-[11px] text-[#A1A1AA]">
             Starter questions shown when a student opens a fresh DM with @apex_jee_academy.
           </p>
           <div className="space-y-2">
@@ -165,13 +165,13 @@ export function RulesView() {
                     prev.map((item, i) => (i === idx ? { ...item, question: val } : item))
                   );
                 }}
-                className="w-full rounded-xl border border-white/10 bg-[#0D0D10] px-3 py-2 text-xs text-[#F4F1EA] focus:border-[#F0643E] focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-[#09090B] px-3 py-2 text-xs text-[#FAFAFA] focus:border-[#F0643E] focus:outline-none"
               />
             ))}
           </div>
           <button
             onClick={() => void handleSyncIceBreakers()}
-            className="w-full rounded-xl bg-[#22222A] border border-white/15 hover:border-[#F0643E] py-2 text-xs font-semibold text-[#F4F1EA] transition"
+            className="w-full rounded-xl bg-[#18181D] border border-white/15 hover:border-[#F0643E] py-2 text-xs font-semibold text-[#FAFAFA] transition"
           >
             Sync Ice Breakers to IG
           </button>
@@ -179,10 +179,10 @@ export function RulesView() {
 
         <section className="studio-card rounded-2xl p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#F4F1EA]">DM Persistent Menu</h2>
-            <span className="font-mono text-[10px] text-[#8A867C]">In-thread menu</span>
+            <h2 className="text-sm font-bold text-[#FAFAFA]">DM Persistent Menu</h2>
+            <span className="font-mono text-[10px] text-[#71717A]">In-thread menu</span>
           </div>
-          <p className="text-[11px] text-[#A4A096]">
+          <p className="text-[11px] text-[#A1A1AA]">
             Quick action buttons pinned inside Instagram DM conversations.
           </p>
           <div className="space-y-2">
@@ -197,13 +197,13 @@ export function RulesView() {
                     prev.map((m, i) => (i === idx ? { ...m, title: val } : m))
                   );
                 }}
-                className="w-full rounded-xl border border-white/10 bg-[#0D0D10] px-3 py-2 text-xs text-[#F4F1EA] focus:border-[#F0643E] focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-[#09090B] px-3 py-2 text-xs text-[#FAFAFA] focus:border-[#F0643E] focus:outline-none"
               />
             ))}
           </div>
           <button
             onClick={() => void handleSyncMenu()}
-            className="w-full rounded-xl bg-[#F0643E] hover:brightness-110 py-2 text-xs font-semibold text-white transition"
+            className="w-full rounded-xl bg-gradient-to-r from-[#F0643E] to-[#F59E0B] hover:brightness-110 py-2 text-xs font-semibold text-white transition"
           >
             Sync Menu to IG
           </button>
@@ -211,19 +211,20 @@ export function RulesView() {
 
         <section className="studio-card rounded-2xl p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#F4F1EA]">AI Spam Comment Shield</h2>
+            <h2 className="text-sm font-bold text-[#FAFAFA]">AI Spam Comment Shield</h2>
             <button
               onClick={() => setSpamEnabled((v) => !v)}
-              className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${
-                spamEnabled
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                  : 'bg-white/5 text-[#8A867C] border-white/10'
-              }`}
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold border border-white/15 bg-[#09090B] text-[#FAFAFA]"
             >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  spamEnabled ? 'bg-[#F0643E]' : 'bg-[#52525B]'
+                }`}
+              />
               {spamEnabled ? 'Enabled' : 'Disabled'}
             </button>
           </div>
-          <p className="text-[11px] text-[#A4A096]">
+          <p className="text-[11px] text-[#A1A1AA]">
             Automatically hides comments matching blocked spam terms on Instagram.
           </p>
           <textarea
@@ -231,11 +232,11 @@ export function RulesView() {
             value={spamTermsText}
             onChange={(e) => setSpamTermsText(e.target.value)}
             placeholder="Comma-separated terms (e.g. crypto, forex, whatsapp me)"
-            className="w-full rounded-xl border border-white/10 bg-[#0D0D10] px-3 py-2 text-xs text-[#F4F1EA] focus:border-[#F0643E] focus:outline-none"
+            className="w-full rounded-xl border border-white/10 bg-[#09090B] px-3 py-2 text-xs text-[#FAFAFA] focus:border-[#F0643E] focus:outline-none"
           />
           <button
             onClick={() => void handleSaveSpam()}
-            className="w-full rounded-xl border border-white/15 bg-[#1D1D24] hover:border-[#F0643E] py-2 text-xs font-semibold text-[#F4F1EA] transition"
+            className="w-full rounded-xl border border-white/15 bg-[#18181D] hover:border-[#F0643E] py-2 text-xs font-semibold text-[#FAFAFA] transition"
           >
             Save Spam Shield
           </button>
@@ -246,28 +247,29 @@ export function RulesView() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <section className="lg:col-span-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#8A867C]">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
               Comment → DM Triggers
             </h2>
-            <span className="font-mono text-[11px] text-[#8A867C]">{rules.length} rules</span>
+            <span className="font-mono text-[11px] text-[#71717A]">{rules.length} rules</span>
           </div>
 
           <div className="space-y-3.5">
             {rules.map((rule) => (
               <div
                 key={rule._id}
-                className="studio-card rounded-2xl p-5 space-y-3 transition-transform duration-200 hover:-translate-y-0.5"
+                className="studio-card studio-card-hover rounded-2xl p-5 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-[#F4F1EA]">{rule.name}</h3>
+                  <h3 className="text-sm font-bold text-[#FAFAFA]">{rule.name}</h3>
                   <button
                     onClick={() => void toggleRule(rule)}
-                    className={`rounded-full px-3 py-0.5 text-[11px] font-semibold border transition ${
-                      rule.isActive
-                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                        : 'bg-white/5 text-[#8A867C] border-white/10'
-                    }`}
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[11px] font-semibold border border-white/15 bg-[#09090B] text-[#FAFAFA] transition hover:border-white/30"
                   >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        rule.isActive ? 'bg-[#F0643E]' : 'bg-[#52525B]'
+                      }`}
+                    />
                     {rule.isActive ? 'Active' : 'Paused'}
                   </button>
                 </div>
@@ -276,14 +278,14 @@ export function RulesView() {
                   {rule.keywords.map((kw) => (
                     <span
                       key={kw}
-                      className="rounded-full bg-[#F0643E]/15 border border-[#F0643E]/30 px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#F0643E]"
+                      className="rounded-full bg-[#09090B] border border-white/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#D4D4D8]"
                     >
-                      {kw}
+                      #{kw}
                     </span>
                   ))}
                 </div>
 
-                <p className="text-xs text-[#D8D4CA] whitespace-pre-line bg-[#0D0D10] rounded-xl p-3.5 border border-white/5 leading-relaxed">
+                <p className="text-xs text-[#D4D4D8] whitespace-pre-line bg-[#09090B] rounded-xl p-3.5 border border-white/5 leading-relaxed">
                   {rule.privateReplyText}
                 </p>
               </div>
@@ -293,12 +295,12 @@ export function RulesView() {
 
         <section className="lg:col-span-7 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#8A867C]">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
               Grounded Knowledge Base
             </h2>
             <button
               onClick={() => setShowNewKb((v) => !v)}
-              className="rounded-full bg-[#F0643E] hover:brightness-110 px-4 py-1.5 text-xs font-semibold text-white transition active:scale-[0.97]"
+              className="rounded-full bg-gradient-to-r from-[#F0643E] to-[#F59E0B] hover:brightness-110 px-4 py-1.5 text-xs font-semibold text-white transition active:scale-[0.97]"
             >
               {showNewKb ? 'Cancel' : '+ Add Fact'}
             </button>
@@ -307,7 +309,7 @@ export function RulesView() {
           {showNewKb && (
             <form
               onSubmit={handleAddKb}
-              className="animate-fade-in studio-card rounded-2xl p-5 space-y-3 border-[#F0643E]/50"
+              className="animate-fade-in studio-card rounded-2xl p-5 space-y-3 border-[#F0643E]/40"
             >
               <div className="grid grid-cols-3 gap-2">
                 <input
@@ -315,7 +317,7 @@ export function RulesView() {
                   value={kbCategory}
                   onChange={(e) => setKbCategory(e.target.value)}
                   placeholder="Category"
-                  className="rounded-xl border border-white/10 bg-[#0D0D10] px-3 py-2 text-xs text-[#F4F1EA] focus:outline-none focus:border-[#F0643E]"
+                  className="rounded-xl border border-white/10 bg-[#09090B] px-3 py-2 text-xs text-[#FAFAFA] focus:outline-none focus:border-[#F0643E]"
                   required
                 />
                 <input
@@ -323,7 +325,7 @@ export function RulesView() {
                   value={kbTitle}
                   onChange={(e) => setKbTitle(e.target.value)}
                   placeholder="Title (e.g. Crash Course)"
-                  className="col-span-2 rounded-xl border border-white/10 bg-[#0D0D10] px-3 py-2 text-xs text-[#F4F1EA] focus:outline-none focus:border-[#F0643E]"
+                  className="col-span-2 rounded-xl border border-white/10 bg-[#09090B] px-3 py-2 text-xs text-[#FAFAFA] focus:outline-none focus:border-[#F0643E]"
                   required
                 />
               </div>
@@ -332,7 +334,7 @@ export function RulesView() {
                 value={kbContent}
                 onChange={(e) => setKbContent(e.target.value)}
                 placeholder="Exact timings, fees, duration..."
-                className="w-full rounded-xl border border-white/10 bg-[#0D0D10] px-3 py-2 text-xs text-[#F4F1EA] focus:outline-none focus:border-[#F0643E]"
+                className="w-full rounded-xl border border-white/10 bg-[#09090B] px-3 py-2 text-xs text-[#FAFAFA] focus:outline-none focus:border-[#F0643E]"
                 required
               />
               <button
@@ -348,27 +350,28 @@ export function RulesView() {
             {entries.map((entry) => (
               <div
                 key={entry._id}
-                className="studio-card rounded-2xl p-5 space-y-2 transition-transform duration-200 hover:-translate-y-0.5"
+                className="studio-card studio-card-hover rounded-2xl p-5 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <span className="font-mono text-[10px] uppercase tracking-wider text-[#F0643E] font-semibold">
                       {entry.category}
                     </span>
-                    <h3 className="text-sm font-bold text-[#F4F1EA]">{entry.title}</h3>
+                    <h3 className="text-sm font-bold text-[#FAFAFA]">{entry.title}</h3>
                   </div>
                   <button
                     onClick={() => void toggleKb(entry)}
-                    className={`rounded-full px-3 py-0.5 text-[11px] font-semibold border transition ${
-                      entry.isActive
-                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                        : 'bg-white/5 text-[#8A867C] border-white/10'
-                    }`}
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[11px] font-semibold border border-white/15 bg-[#09090B] text-[#FAFAFA] transition hover:border-white/30"
                   >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        entry.isActive ? 'bg-[#F0643E]' : 'bg-[#52525B]'
+                      }`}
+                    />
                     {entry.isActive ? 'Active' : 'Disabled'}
                   </button>
                 </div>
-                <p className="text-xs text-[#A4A096] leading-relaxed">{entry.content}</p>
+                <p className="text-xs text-[#A1A1AA] leading-relaxed">{entry.content}</p>
               </div>
             ))}
           </div>

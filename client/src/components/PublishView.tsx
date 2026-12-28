@@ -9,12 +9,12 @@ const POST_TYPE_INFO: Record<PublishPostType, { label: string; hint: string }> =
   STORIES: { label: 'Story', hint: '1 vertical 24h frame (no API caption)' },
 };
 
-const STATUS_BADGE: Record<ScheduledPostItem['status'], string> = {
-  draft: 'bg-white/5 text-[#A4A096] border-white/10',
-  scheduled: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-  processing: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-  published: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-  failed: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+const STATUS_DOT: Record<ScheduledPostItem['status'], string> = {
+  draft: 'bg-[#71717A]',
+  scheduled: 'bg-[#F59E0B]',
+  processing: 'bg-[#F0643E] animate-pulse',
+  published: 'bg-white',
+  failed: 'bg-[#F0643E]',
 };
 
 function readFileAsBase64(file: File): Promise<string> {
@@ -167,17 +167,17 @@ export function PublishView() {
     <div className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="animate-text-reveal font-display text-4xl sm:text-5xl text-[#F4F1EA]">
+          <h1 className="animate-text-reveal font-display text-4xl sm:text-5xl text-[#FAFAFA]">
             Content <span className="italic text-shimmer">Studio</span>
           </h1>
-          <p className="text-xs text-[#8A867C] mt-1">
+          <p className="text-xs text-[#71717A] mt-1">
             Compose, preview, and publish Images, Carousels, Reels, and Stories via Cloudinary + Meta.
           </p>
         </div>
         {quota && (
-          <div className="rounded-full border border-white/10 bg-[#16161B] px-4 py-1.5 shadow-sm text-xs text-[#A4A096]">
+          <div className="rounded-full border border-white/10 bg-[#141418] px-4 py-1.5 text-xs text-[#A1A1AA]">
             24h Publishing Quota:{' '}
-            <span className="font-mono font-bold text-[#F4F1EA]">
+            <span className="font-mono font-bold text-[#FAFAFA]">
               {quota.quotaUsage} / {quota.quotaTotal}
             </span>
           </div>
@@ -188,7 +188,7 @@ export function PublishView() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Composer */}
         <section className="lg:col-span-5 studio-card rounded-3xl p-6 space-y-5">
-          <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-[#0D0D10] p-1 border border-white/5">
+          <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-[#09090B] p-1 border border-white/10">
             {(Object.keys(POST_TYPE_INFO) as PublishPostType[]).map((t) => (
               <button
                 key={t}
@@ -196,8 +196,8 @@ export function PublishView() {
                 onClick={() => setPostType(t)}
                 className={`rounded-xl py-2 text-xs font-semibold transition-all duration-200 ${
                   postType === t
-                    ? 'bg-[#F0643E] text-white shadow-sm'
-                    : 'text-[#8A867C] hover:text-[#F4F1EA]'
+                    ? 'bg-gradient-to-r from-[#F0643E] to-[#F59E0B] text-white shadow-sm'
+                    : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
                 }`}
               >
                 {POST_TYPE_INFO[t].label}
@@ -205,15 +205,15 @@ export function PublishView() {
             ))}
           </div>
 
-          <p className="font-mono text-[11px] text-[#F0643E]">{POST_TYPE_INFO[postType].hint}</p>
+          <p className="font-mono text-[11px] text-[#F59E0B]">{POST_TYPE_INFO[postType].hint}</p>
 
-          <div className="rounded-2xl border border-dashed border-white/15 bg-[#0D0D10] p-4 space-y-3 transition-colors hover:border-[#F0643E]/60">
+          <div className="rounded-2xl border border-dashed border-white/15 bg-[#09090B] p-4 space-y-3 transition-colors hover:border-[#F0643E]/60">
             <label className="block cursor-pointer">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#F4F1EA]">
+                <span className="text-xs font-semibold text-[#FAFAFA]">
                   Upload from Computer (Cloudinary)
                 </span>
-                <span className="font-mono text-[10px] text-[#8A867C]">folder: apex-jee-ig</span>
+                <span className="font-mono text-[10px] text-[#71717A]">folder: apex-jee-ig</span>
               </div>
               <input
                 type="file"
@@ -221,7 +221,7 @@ export function PublishView() {
                 multiple={postType === 'CAROUSEL'}
                 disabled={uploading}
                 onChange={(e) => void handleFileSelect(e)}
-                className="mt-2.5 block w-full text-xs text-[#8A867C] file:mr-3 file:rounded-full file:border-0 file:bg-[#F0643E] file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:brightness-110 file:cursor-pointer"
+                className="mt-2.5 block w-full text-xs text-[#71717A] file:mr-3 file:rounded-full file:border-0 file:bg-[#FAFAFA] file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-[#09090B] hover:file:bg-white/90 file:cursor-pointer"
               />
             </label>
 
@@ -231,12 +231,12 @@ export function PublishView() {
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
                 placeholder="Or paste public https://... URL"
-                className="flex-1 rounded-xl border border-white/10 bg-[#16161B] px-3 py-1.5 text-xs text-[#F4F1EA] placeholder-[#6E6B64] focus:border-[#F0643E] focus:outline-none"
+                className="flex-1 rounded-xl border border-white/10 bg-[#141418] px-3 py-1.5 text-xs text-[#FAFAFA] placeholder-[#52525B] focus:border-[#F0643E] focus:outline-none"
               />
               <select
                 value={urlMediaType}
                 onChange={(e) => setUrlMediaType(e.target.value as 'IMAGE' | 'VIDEO')}
-                className="rounded-xl border border-white/10 bg-[#16161B] px-2.5 py-1.5 text-xs font-semibold text-[#F4F1EA]"
+                className="rounded-xl border border-white/10 bg-[#141418] px-2.5 py-1.5 text-xs font-semibold text-[#FAFAFA]"
               >
                 <option value="IMAGE">IMG</option>
                 <option value="VIDEO">VID</option>
@@ -244,7 +244,7 @@ export function PublishView() {
               <button
                 type="button"
                 onClick={handleAddUrl}
-                className="rounded-xl bg-[#1D1D24] border border-white/15 hover:border-[#F0643E] px-3.5 py-1.5 text-xs font-semibold text-[#F4F1EA] transition"
+                className="rounded-xl bg-[#18181D] border border-white/15 hover:border-white/30 px-3.5 py-1.5 text-xs font-semibold text-[#FAFAFA] transition"
               >
                 Add
               </button>
@@ -259,14 +259,14 @@ export function PublishView() {
                     className={`cursor-pointer flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition ${
                       previewIdx === idx
                         ? 'border-[#F0643E] bg-[#16161B]'
-                        : 'border-white/10 bg-[#141419]'
+                        : 'border-white/10 bg-[#121216]'
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="shrink-0 rounded-md bg-[#F0643E]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#F0643E]">
+                      <span className="shrink-0 font-mono text-[10px] font-bold text-[#F0643E]">
                         {m.mediaType}
                       </span>
-                      <span className="truncate font-mono text-[11px] text-[#A4A096]">{m.url}</span>
+                      <span className="truncate font-mono text-[11px] text-[#A1A1AA]">{m.url}</span>
                     </div>
                     <button
                       type="button"
@@ -274,7 +274,7 @@ export function PublishView() {
                         ev.stopPropagation();
                         removeMedia(idx);
                       }}
-                      className="text-rose-400 hover:text-rose-300 text-[11px] font-semibold shrink-0"
+                      className="text-[#A1A1AA] hover:text-[#F0643E] text-[11px] font-semibold shrink-0"
                     >
                       Remove
                     </button>
@@ -287,7 +287,7 @@ export function PublishView() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {postType !== 'STORIES' && (
               <div>
-                <label className="block font-mono text-[11px] uppercase tracking-wider text-[#8A867C] mb-1.5">
+                <label className="block font-mono text-[11px] uppercase tracking-wider text-[#71717A] mb-1.5">
                   Caption
                 </label>
                 <textarea
@@ -295,19 +295,19 @@ export function PublishView() {
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
                   placeholder="Write a caption (e.g. Comment 'DETAILS' for Apex JEE batch fees & timings)..."
-                  className="w-full rounded-2xl border border-white/10 bg-[#0D0D10] px-4 py-3 text-xs text-[#F4F1EA] placeholder-[#6E6B64] focus:border-[#F0643E] focus:outline-none transition"
+                  className="w-full rounded-2xl border border-white/10 bg-[#09090B] px-4 py-3 text-xs text-[#FAFAFA] placeholder-[#52525B] focus:border-[#F0643E] focus:outline-none transition"
                 />
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#0D0D10] p-1 border border-white/5">
+            <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#09090B] p-1 border border-white/10">
               <button
                 type="button"
                 onClick={() => setPublishNow(true)}
                 className={`rounded-xl py-2 text-xs font-semibold transition-all duration-200 ${
                   publishNow
-                    ? 'bg-[#22222A] text-[#F4F1EA] shadow-sm'
-                    : 'text-[#8A867C] hover:text-[#F4F1EA]'
+                    ? 'bg-[#1D1D22] text-[#FAFAFA] shadow-sm'
+                    : 'text-[#71717A] hover:text-[#FAFAFA]'
                 }`}
               >
                 Publish Immediately
@@ -317,8 +317,8 @@ export function PublishView() {
                 onClick={() => setPublishNow(false)}
                 className={`rounded-xl py-2 text-xs font-semibold transition-all duration-200 ${
                   !publishNow
-                    ? 'bg-[#22222A] text-[#F4F1EA] shadow-sm'
-                    : 'text-[#8A867C] hover:text-[#F4F1EA]'
+                    ? 'bg-[#1D1D22] text-[#FAFAFA] shadow-sm'
+                    : 'text-[#71717A] hover:text-[#FAFAFA]'
                 }`}
               >
                 Schedule Date &amp; Time
@@ -331,7 +331,7 @@ export function PublishView() {
                   type="datetime-local"
                   value={scheduledFor}
                   onChange={(e) => setScheduledFor(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#0D0D10] px-3.5 py-2.5 text-xs text-[#F4F1EA] focus:border-[#F0643E] focus:outline-none"
+                  className="w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 py-2.5 text-xs text-[#FAFAFA] focus:border-[#F0643E] focus:outline-none"
                   required
                 />
               </div>
@@ -339,10 +339,10 @@ export function PublishView() {
 
             {banner && (
               <div
-                className={`animate-fade-in rounded-xl border px-4 py-2.5 text-xs font-medium ${
+                className={`animate-fade-in rounded-xl border px-4 py-2.5 text-xs font-medium bg-[#141418] ${
                   banner.type === 'ok'
-                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                    : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                    ? 'border-white/15 text-[#FAFAFA]'
+                    : 'border-[#F0643E]/40 text-[#F0643E]'
                 }`}
               >
                 {banner.text}
@@ -352,7 +352,7 @@ export function PublishView() {
             <button
               type="submit"
               disabled={submitting || uploading}
-              className="w-full rounded-xl bg-gradient-to-r from-[#F0643E] to-[#E8502C] py-3 text-sm font-semibold text-white shadow-lg shadow-[#F0643E]/20 transition-all duration-200 hover:brightness-110 active:scale-[0.985] disabled:opacity-45"
+              className="w-full rounded-xl bg-gradient-to-r from-[#F0643E] to-[#F59E0B] py-3 text-sm font-semibold text-white shadow-lg shadow-[#F0643E]/20 transition-all duration-200 hover:brightness-110 active:scale-[0.985] disabled:opacity-45"
             >
               {uploading
                 ? 'Uploading to Cloudinary...'
@@ -368,29 +368,29 @@ export function PublishView() {
         {/* Live Phone Preview */}
         <aside className="lg:col-span-3 studio-card rounded-3xl p-5">
           <div className="flex items-center justify-between mb-3">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[#8A867C]">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
               Live Preview
             </span>
-            <span className="rounded-full bg-white/5 border border-white/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#F4F1EA]">
+            <span className="rounded-full bg-[#09090B] border border-white/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#FAFAFA]">
               {POST_TYPE_INFO[postType].label}
             </span>
           </div>
 
-          <div className="mx-auto rounded-[28px] border border-white/15 bg-[#0D0D10] overflow-hidden shadow-float">
-            <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#16161B] border-b border-white/10">
+          <div className="mx-auto rounded-[28px] border border-white/15 bg-[#09090B] overflow-hidden shadow-float">
+            <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#121216] border-b border-white/10">
               <div className="flex items-center gap-2">
-                <div className="h-6 w-6 rounded-full bg-gradient-to-tr from-[#F59E0B] via-[#F0643E] to-[#DB2777] p-[1.5px]">
-                  <div className="h-full w-full rounded-full bg-[#16161B] flex items-center justify-center text-[10px] font-bold text-[#F4F1EA]">
+                <div className="h-6 w-6 rounded-full bg-gradient-to-tr from-[#F0643E] to-[#F59E0B] p-[1.5px]">
+                  <div className="h-full w-full rounded-full bg-[#121216] flex items-center justify-center text-[10px] font-bold text-[#FAFAFA]">
                     A
                   </div>
                 </div>
-                <span className="text-[11px] font-bold text-[#F4F1EA]">apex_jee_academy</span>
+                <span className="text-[11px] font-bold text-[#FAFAFA]">apex_jee_academy</span>
               </div>
-              <span className="font-mono text-[10px] text-[#8A867C]">•••</span>
+              <span className="font-mono text-[10px] text-[#71717A]">•••</span>
             </div>
 
             <div
-              className={`relative bg-[#08080A] flex items-center justify-center overflow-hidden ${
+              className={`relative bg-[#050507] flex items-center justify-center overflow-hidden ${
                 isVertical ? 'aspect-[9/14]' : 'aspect-square'
               }`}
             >
@@ -406,10 +406,8 @@ export function PublishView() {
                 )
               ) : (
                 <div className="text-center px-6">
-                  <p className="font-display text-2xl italic text-white/50">Apex Studio</p>
-                  <p className="mt-1 text-[11px] text-white/30">
-                    Upload or paste URL to preview
-                  </p>
+                  <p className="font-display text-2xl italic text-white/45">Apex Studio</p>
+                  <p className="mt-1 text-[11px] text-white/25">Upload or paste URL to preview</p>
                 </div>
               )}
 
@@ -430,9 +428,9 @@ export function PublishView() {
             </div>
 
             {postType !== 'STORIES' && (
-              <div className="bg-[#16161B] p-3.5 text-[11px] leading-relaxed text-[#F4F1EA]">
+              <div className="bg-[#121216] p-3.5 text-[11px] leading-relaxed text-[#FAFAFA]">
                 <span className="font-bold mr-1.5">apex_jee_academy</span>
-                <span className="text-[#A4A096] whitespace-pre-line">
+                <span className="text-[#A1A1AA] whitespace-pre-line">
                   {caption || 'Your caption appears right here...'}
                 </span>
               </div>
@@ -443,54 +441,55 @@ export function PublishView() {
         {/* Queue & History */}
         <section className="lg:col-span-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-2xl text-[#F4F1EA]">Publishing Queue</h2>
-            <span className="font-mono text-[11px] text-[#8A867C]">{posts.length} posts</span>
+            <h2 className="font-display text-2xl text-[#FAFAFA]">Publishing Queue</h2>
+            <span className="font-mono text-[11px] text-[#71717A]">{posts.length} posts</span>
           </div>
 
           <div className="space-y-3 max-h-[75vh] overflow-y-auto pr-1">
             {posts.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-white/15 bg-[#16161B] p-8 text-center text-xs text-[#8A867C]">
+              <div className="studio-card rounded-2xl border-dashed p-8 text-center text-xs text-[#71717A]">
                 No scheduled or published posts yet.
               </div>
             ) : (
               posts.map((post) => (
                 <div
                   key={post._id}
-                  className="studio-card rounded-2xl p-4 flex flex-col justify-between gap-2.5 transition-transform duration-200 hover:-translate-y-0.5"
+                  className="studio-card studio-card-hover rounded-2xl p-4 flex flex-col justify-between gap-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-md bg-white/5 border border-white/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#F4F1EA]">
+                    <div className="flex items-center gap-2.5">
+                      <span className="font-mono text-[11px] font-bold text-[#F0643E]">
                         {post.type}
                       </span>
-                      <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold capitalize ${STATUS_BADGE[post.status]}`}
-                      >
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#09090B] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#D4D4D8] capitalize">
+                        <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[post.status]}`} />
                         {post.status}
                       </span>
                     </div>
-                    <span className="font-mono text-[10px] text-[#8A867C]">
+                    <span className="font-mono text-[10px] text-[#71717A]">
                       {new Date(post.scheduledFor).toLocaleString()}
                     </span>
                   </div>
 
                   {post.caption && (
-                    <p className="text-xs text-[#D8D4CA] line-clamp-2 whitespace-pre-line">
+                    <p className="text-xs text-[#D4D4D8] line-clamp-2 whitespace-pre-line">
                       {post.caption}
                     </p>
                   )}
 
-                  <div className="flex items-center justify-between text-[11px] text-[#8A867C] pt-1.5 border-t border-white/10">
+                  <div className="flex items-center justify-between text-[11px] text-[#71717A] pt-1.5 border-t border-white/10">
                     <span>
                       {post.mediaItems.length} asset(s)
                       {post.igMediaId && (
-                        <span className="font-mono text-emerald-400 ml-2">ID: {post.igMediaId}</span>
+                        <span className="font-mono text-[#FAFAFA] ml-2">ID: {post.igMediaId}</span>
                       )}
                     </span>
-                    {(post.status === 'scheduled' || post.status === 'failed' || post.status === 'draft') && (
+                    {(post.status === 'scheduled' ||
+                      post.status === 'failed' ||
+                      post.status === 'draft') && (
                       <button
                         onClick={() => void handleDelete(post._id)}
-                        className="text-rose-400 hover:text-rose-300 font-semibold"
+                        className="text-[#A1A1AA] hover:text-[#F0643E] font-semibold transition"
                       >
                         Delete
                       </button>
@@ -498,7 +497,7 @@ export function PublishView() {
                   </div>
 
                   {post.error && (
-                    <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">
+                    <div className="rounded-xl border border-[#F0643E]/35 bg-[#09090B] px-3 py-2 text-[11px] text-[#F0643E]">
                       {post.error}
                     </div>
                   )}

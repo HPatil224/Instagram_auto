@@ -84,22 +84,24 @@ export function CommentsView() {
     <div className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="animate-text-reveal font-display text-4xl sm:text-5xl text-[#F4F1EA]">
+          <h1 className="animate-text-reveal font-display text-4xl sm:text-5xl text-[#FAFAFA]">
             Comments &amp; <span className="italic text-shimmer">Moderation</span>
           </h1>
-          <p className="text-xs text-[#8A867C] mt-1">
+          <p className="text-xs text-[#71717A] mt-1">
             Inspect post &amp; Reel comments, reply publicly, or hide/delete spam directly on Instagram.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-full border border-white/10 bg-[#16161B] p-1">
+          <div className="inline-flex rounded-full border border-white/10 bg-[#121216] p-1">
             {(['all', 'matched', 'spam', 'hidden'] as const).map((f) => (
               <button
                 key={f}
                 onClick={() => setFilter(f)}
                 className={`rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition ${
-                  filter === f ? 'bg-[#F0643E] text-white shadow-sm' : 'text-[#8A867C] hover:text-[#F4F1EA]'
+                  filter === f
+                    ? 'bg-gradient-to-r from-[#F0643E] to-[#F59E0B] text-white shadow-sm'
+                    : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
                 }`}
               >
                 {f}
@@ -110,7 +112,7 @@ export function CommentsView() {
           <button
             onClick={() => void handleSync()}
             disabled={syncing}
-            className="rounded-full bg-[#1D1D24] border border-white/15 px-4 py-2 text-xs font-semibold text-[#F4F1EA] hover:border-[#F0643E] disabled:opacity-50 transition"
+            className="rounded-full bg-[#FAFAFA] px-4 py-2 text-xs font-semibold text-[#09090B] hover:bg-white/90 disabled:opacity-50 transition active:scale-[0.97]"
           >
             {syncing ? 'Syncing...' : 'Sync from Instagram'}
           </button>
@@ -119,113 +121,120 @@ export function CommentsView() {
 
       {banner && (
         <div
-          className={`rounded-xl border px-4 py-2.5 text-xs font-medium ${
+          className={`rounded-xl border px-4 py-2.5 text-xs font-medium bg-[#16161B] ${
             banner.type === 'ok'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+              ? 'border-white/15 text-[#FAFAFA]'
+              : 'border-[#F0643E]/40 text-[#F0643E]'
           }`}
         >
           {banner.text}
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      {/* Clean Structured Moderation Feed */}
+      <div className="studio-card rounded-3xl overflow-hidden divide-y divide-white/5">
         {comments.length === 0 ? (
-          <div className="md:col-span-2 xl:col-span-3 rounded-2xl border border-dashed border-white/15 bg-[#16161B] p-12 text-center text-xs text-[#8A867C]">
+          <div className="p-14 text-center text-xs text-[#71717A]">
             No comments recorded for this filter yet.
           </div>
         ) : (
           comments.map((c) => (
             <div
               key={c._id}
-              className="studio-card rounded-2xl p-5 flex flex-col justify-between gap-4 transition-transform duration-200 hover:-translate-y-0.5"
+              className="p-5 sm:px-6 transition-colors hover:bg-white/[0.02] space-y-3"
             >
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-sm text-[#F4F1EA]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-bold text-sm text-[#FAFAFA]">
                     {c.fromUsername ? `@${c.fromUsername}` : c.fromId}
                   </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
-                      c.moderationStatus === 'visible'
-                        ? 'bg-emerald-500/15 text-emerald-300'
-                        : c.moderationStatus === 'hidden'
-                          ? 'bg-amber-500/15 text-amber-300'
-                          : 'bg-rose-500/15 text-rose-300'
-                    }`}
-                  >
-                    {c.moderationStatus}
-                  </span>
-                </div>
 
-                <div className="flex flex-wrap gap-1.5">
                   {c.matchedRuleId && (
-                    <span className="rounded-full bg-[#F0643E]/15 border border-[#F0643E]/30 px-2.5 py-0.5 text-[10px] font-semibold text-[#F0643E]">
-                      Rule: {c.matchedRuleId.name}
+                    <span className="font-mono text-[11px] text-[#F0643E]">
+                      · {c.matchedRuleId.name}
                     </span>
                   )}
+
                   {c.spamFlagged && (
-                    <span className="rounded-full bg-rose-500/15 border border-rose-500/30 px-2.5 py-0.5 text-[10px] font-semibold text-rose-300">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#F59E0B]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
                       Spam Shield
                     </span>
                   )}
                 </div>
 
-                <p className="text-sm text-[#E8E4DA] leading-relaxed">{c.text}</p>
+                <div className="flex items-center gap-4">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#09090B] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#D4D4D8] capitalize">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        c.moderationStatus === 'visible'
+                          ? 'bg-white'
+                          : c.moderationStatus === 'hidden'
+                            ? 'bg-[#F59E0B]'
+                            : 'bg-[#F0643E]'
+                      }`}
+                    />
+                    {c.moderationStatus}
+                  </span>
+                  <span className="font-mono text-[11px] text-[#71717A]">
+                    {new Date(c.createdAt).toLocaleString()}
+                  </span>
+                </div>
               </div>
 
-              <div className="space-y-3 pt-3 border-t border-white/10">
-                <div className="flex items-center justify-between font-mono text-[10px] text-[#8A867C]">
-                  <span>
-                    Public: {c.publicReplyStatus} · DM: {c.privateReplyStatus}
-                  </span>
-                  <span>{new Date(c.createdAt).toLocaleDateString()}</span>
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-sm text-[#E4E4E7]">{c.text}</p>
+                  <p className="font-mono text-[11px] text-[#71717A]">
+                    Public Reply: <span className="text-[#D4D4D8]">{c.publicReplyStatus}</span> ·
+                    Private DM: <span className="text-[#D4D4D8]">{c.privateReplyStatus}</span>
+                  </p>
                 </div>
 
                 {c.moderationStatus !== 'deleted' && (
-                  <div className="flex flex-wrap gap-2 text-[11px]">
+                  <div className="flex items-center gap-2 text-xs">
                     <button
                       onClick={() => {
                         setReplyTarget(replyTarget === c.commentId ? null : c.commentId);
                         setReplyText('');
                       }}
-                      className="rounded-full border border-white/15 bg-[#1D1D24] px-3 py-1 font-semibold text-[#F4F1EA] hover:border-[#F0643E]"
+                      className="rounded-full border border-white/15 bg-[#18181D] px-3.5 py-1.5 font-semibold text-[#FAFAFA] transition hover:border-white/35"
                     >
                       Reply
                     </button>
                     <button
                       onClick={() => void handleToggleHide(c)}
-                      className="rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-1 font-semibold text-amber-300 hover:bg-amber-500/25"
+                      className="rounded-full border border-white/15 bg-[#18181D] px-3.5 py-1.5 font-semibold text-[#D4D4D8] transition hover:border-[#F59E0B] hover:text-[#F59E0B]"
                     >
                       {c.moderationStatus === 'hidden' ? 'Unhide' : 'Hide'}
                     </button>
                     <button
                       onClick={() => void handleDelete(c)}
-                      className="rounded-full border border-rose-500/30 bg-rose-500/15 px-3 py-1 font-semibold text-rose-300 hover:bg-rose-500/25"
+                      className="rounded-full border border-white/15 bg-[#18181D] px-3.5 py-1.5 font-semibold text-[#A1A1AA] transition hover:border-[#F0643E] hover:text-[#F0643E]"
                     >
                       Delete
                     </button>
                   </div>
                 )}
-
-                {replyTarget === c.commentId && (
-                  <div className="flex gap-2 pt-1 animate-fade-in">
-                    <input
-                      type="text"
-                      value={replyText}
-                      onChange={(e) => setReplyText(e.target.value)}
-                      placeholder="Write public reply..."
-                      className="flex-1 rounded-xl border border-white/15 bg-[#0D0D10] px-3 py-1.5 text-xs text-[#F4F1EA] focus:outline-none focus:border-[#F0643E]"
-                    />
-                    <button
-                      onClick={() => void handleReplySubmit(c.commentId)}
-                      className="rounded-xl bg-[#F0643E] px-4 py-1.5 text-xs font-semibold text-white"
-                    >
-                      Post
-                    </button>
-                  </div>
-                )}
               </div>
+
+              {replyTarget === c.commentId && (
+                <div className="flex gap-2 pt-2 animate-fade-in max-w-xl">
+                  <input
+                    type="text"
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    placeholder="Write public reply..."
+                    className="flex-1 rounded-xl border border-white/15 bg-[#09090B] px-3.5 py-2 text-xs text-[#FAFAFA] focus:outline-none focus:border-[#F0643E]"
+                  />
+                  <button
+                    onClick={() => void handleReplySubmit(c.commentId)}
+                    className="rounded-xl bg-gradient-to-r from-[#F0643E] to-[#F59E0B] px-4 py-2 text-xs font-semibold text-white"
+                  >
+                    Post
+                  </button>
+                </div>
+              )}
             </div>
           ))
         )}
