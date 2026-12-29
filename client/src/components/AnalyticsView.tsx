@@ -24,21 +24,26 @@ function buildLineChart(values: number[], width: number, height: number) {
   return { linePath, areaPath, pts };
 }
 
+let cachedAnalytics: AnalyticsResponse | null = null;
+
 export function AnalyticsView() {
-  const [data, setData] = useState<AnalyticsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<AnalyticsResponse | null>(cachedAnalytics);
+  const [loading, setLoading] = useState(!cachedAnalytics);
   const [error, setError] = useState<string | null>(null);
   const [hoveredPt, setHoveredPt] = useState<number | null>(null);
   const [selectedSegment, setSelectedSegment] = useState<number | null>(null);
 
   async function load() {
-    setLoading(true);
+    setLoading(!cachedAnalytics);
     setError(null);
     try {
       const res = await api.getAnalytics();
+      cachedAnalytics = res;
       setData(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load analytics');
+      if (!cachedAnalytics) {
+        setError(err instanceof Error ? err.message : 'Failed to load analytics');
+      }
     } finally {
       setLoading(false);
     }
