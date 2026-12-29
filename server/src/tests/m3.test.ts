@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Types } from 'mongoose';
 import { Conversation, KnowledgeEntry, Lead, Message, SpamRuleConfig } from '../models/index.js';
 import { isWithin24Hours, processDmJob } from '../processors/dmProcessor.js';
-import { buildCoachingSystemPrompt, parseStructuredLlmJson } from '../services/llm/index.js';
+import {
+  buildCoachingSystemPrompt,
+  createLlmProvider,
+  parseStructuredLlmJson,
+} from '../services/llm/index.js';
 import * as enqueueModule from '../queue/enqueue.js';
 import * as messagingModule from '../services/meta/messaging.js';
 import { DmPoller } from '../services/meta/dmPoller.js';
@@ -391,5 +395,25 @@ describe('M3 LLM, Knowledge Base, Lead Capture & Handoff', () => {
         userMessage: expect.stringContaining('Unlocked rule text: Fees ₹85,000/yr'),
       })
     );
+  });
+
+  it('automatically falls back to the configured LLM provider key when primary key is missing', () => {
+    const prevProvider = process.env.LLM_PROVIDER;
+    const prevGem = process.env.GEMINI_API_KEY;
+    const prevGroq = process.env.GROQ_API_KEY;
+
+    process.env.LLM_PROVIDER = 'gemini';
+    process.env.GEMINI_API_KEY = '';
+    process.env.GROQ_API_KEY = 'groq_test_key';
+    expect(createLlmProvider().name).toBe('groq');
+
+    process.env.LLM_PROVIDER = 'groq';
+    process.env.GROQ_API_KEY = '';
+    process.env.GEMINI_API_KEY = 'gem_test_key';
+    expect(createLlmProvider().name).toBe('gemini');
+
+    process.env.LLM_PROVIDER = prevProvider;
+    process.env.GEMINI_API_KEY = prevGem;
+    process.env.GROQ_API_KEY = prevGroq;
   });
 });

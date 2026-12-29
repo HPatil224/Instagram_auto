@@ -22,6 +22,45 @@ export const DEFAULT_APEX_JEE_KNOWLEDGE = [
     isActive: true,
   },
   {
+    category: 'batches',
+    title: 'JEE Rapid Crash Course (Final Revision)',
+    content:
+      '3-month high-yield revision and rank-booster program for Class 12 and Dropper students ahead of JEE Main Attempts 1 & 2. ' +
+      'Includes daily PYQ marathons, 12 full-length mock tests, and live doubt rooms. ' +
+      'Timings: Afternoon 2:00 PM - 5:30 PM (Mon-Sat) or Recorded+Live Online. Tuition Fee: ₹28,000 all-inclusive.',
+    keywords: ['crash course', 'revision', 'sprint', 'rank booster', '3 month'],
+    isActive: true,
+  },
+  {
+    category: 'fees',
+    title: 'Complete Fee Structure, Installments & Payment Modes',
+    content:
+      'Program Fees at Apex JEE Academy: Target Batch (Class 12/Dropper) ₹85,000/yr; 2-Year Foundation (Class 11) ₹1,45,000 total (₹75,000/yr); Crash Course ₹28,000; All-India Test Series (AITS) ₹4,500 (free for batch students). ' +
+      'Zero hidden charges — printed study modules, DPPs, and AITS are included in batch fees. ' +
+      'Installments: Pay 50-55% at admission and balance after 90 days via UPI, NetBanking, Debit/Credit Card, or zero-cost EMI. Up to 90% tuition fee waiver available via ASAT.',
+    keywords: ['fee structure', 'fees', 'installment', 'emi', 'payment', 'cost', 'charges', 'price'],
+    isActive: true,
+  },
+  {
+    category: 'schedule',
+    title: 'Available Batch Slots, Timings & Study Material',
+    content:
+      'Multiple flexible slots open for both Offline (Pune FC Road Campus) and Live Online modes: ' +
+      'Morning Slot (8:00 AM - 1:00 PM, Class 12/Droppers), Afternoon Slot (2:00 PM - 5:30 PM, Crash Course), Evening Slot (3:30 PM - 8:30 PM Target / 4:00 PM - 7:30 PM Class 11 Foundation), plus Weekend/Sunday Mock Tests at 10:00 AM. ' +
+      'Every batch caps at 45 students and includes recorded backup lectures, printed books, and daily 1-on-1 doubt counters.',
+    keywords: ['slot', 'slots', 'timing', 'timings', 'morning', 'evening', 'weekend', 'online', 'offline', 'material'],
+    isActive: true,
+  },
+  {
+    category: 'admissions',
+    title: 'Free Demo Classes & Admission Process',
+    content:
+      'Every student gets 2 free live demo classes (online or Pune offline) before enrolling. ' +
+      '3-Step Admission: (1) Share your Name, Phone/Email & Class here in DM, (2) Attend a free demo or Sunday ASAT Scholarship Test, (3) Choose your preferred Morning/Evening slot and complete enrollment.',
+    keywords: ['demo', 'trial', 'admission', 'enroll', 'join', 'process', 'how to join'],
+    isActive: true,
+  },
+  {
     category: 'test_series',
     title: 'All-India JEE Test Series (AITS)',
     content:
