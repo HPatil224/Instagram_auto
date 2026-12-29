@@ -12,8 +12,8 @@ describe('M3 LLM, Knowledge Base, Lead Capture & Handoff', () => {
     vi.restoreAllMocks();
   });
 
-  it('parses structured LLM JSON and strips markdown fences', () => {
-    const raw = '```json\n{"reply":"Target batch fee is ₹85,000/yr.","lead":{"name":"Rohan","phone":"9876543210","email":null,"interest":"JEE Target"},"needs_human":false}\n```';
+  it('parses structured LLM JSON and strips markdown fences or stray prose', () => {
+    const raw = 'Here is the response:\n```json\n{"reply":"Target batch fee is ₹85,000/yr.","lead":{"name":"Rohan","phone":"9876543210","email":null,"interest":"JEE Target"},"needs_human":false}\n```';
     const parsed = parseStructuredLlmJson(raw);
     expect(parsed.reply).toContain('85,000');
     expect(parsed.lead.name).toBe('Rohan');
@@ -22,11 +22,13 @@ describe('M3 LLM, Knowledge Base, Lead Capture & Handoff', () => {
     expect(() => parseStructuredLlmJson('{"reply":""}')).toThrow();
   });
 
-  it('builds a grounded, prompt-injection-safe system prompt', () => {
+  it('builds a grounded, prompt-injection-safe system prompt with casual and out-of-DB handoff rules', () => {
     const prompt = buildCoachingSystemPrompt([
       { category: 'batches', title: 'Target Batch', content: 'Fee ₹85,000/year' },
     ]);
     expect(prompt).toContain('UNTRUSTED');
+    expect(prompt).toContain('HANDLING RANDOM, CASUAL');
+    expect(prompt).toContain('wait while a real person / counselor');
     expect(prompt).toContain('Target Batch: Fee ₹85,000/year');
   });
 
@@ -191,6 +193,103 @@ describe('M3 LLM, Knowledge Base, Lead Capture & Handoff', () => {
       'PROCESS_DM',
       'dm:m_real',
       expect.objectContaining({ text: 'My name is Rohan Kulkarni' })
+    );
+  });
+
+  it('logs Human Follow-up lead for out-of-DB issues, extracts contact on paused follow-up, and falls back gracefully on final LLM error', async () => {
+    const convId = new Types.ObjectId();
+
+    // 1. Out-of-DB issue without explicit contact info -> still records Lead note + pauses for human
+    vi.spyOn(Message, 'findOne').mockReturnValueOnce({ lean: vi.fn().mockResolvedValueOnce(null) } as never);
+    vi.spyOn(Conversation, 'findOneAndUpdate').mockResolvedValueOnce({
+      _id: convId,
+      igScopedUserId: 'user_oob',
+      botPaused: false,
+      lastUserMessageAt: new Date(),
+    } as never);
+    vi.spyOn(Message, 'create').mockResolvedValue({ _id: new Types.ObjectId() } as never);
+    vi.spyOn(KnowledgeEntry, 'find').mockReturnValue({ lean: vi.fn().mockResolvedValue([]) } as never);
+    vi.spyOn(Message, 'find').mockReturnValue({
+      sort: vi.fn().mockReturnValue({
+        limit: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue([]) }),
+      }),
+    } as never);
+    const leadSpy = vi.spyOn(Lead, 'findOneAndUpdate').mockResolvedValue({} as never);
+    vi.spyOn(Conversation, 'findById').mockReturnValue({
+      lean: vi.fn().mockResolvedValue({ _id: convId, botPaused: false }),
+    } as never);
+    vi.spyOn(Conversation, 'updateOne').mockResolvedValue({} as never);
+    const sendDmMock = vi.fn().mockResolvedValue({ ok: true, status: 200, data: { message_id: 'out_oob' } });
+
+    const resOob = await processDmJob(
+      { mid: 'in_oob', senderId: 'user_oob', text: 'Do you have hostel mess refund rules?' },
+      {
+        getLlmProvider: () => ({
+          name: 'mock',
+          generateStructuredReply: vi.fn().mockResolvedValue({
+            reply: 'Please wait — a real counselor will check hostel details and reply here shortly.',
+            lead: {},
+            needs_human: true,
+          }),
+        }),
+        sendDm: sendDmMock,
+      }
+    );
+    expect(resOob).toEqual({ created: true, replied: true, pausedReason: 'needs_human' });
+    expect(leadSpy).toHaveBeenCalledWith(
+      { conversationId: convId },
+      expect.objectContaining({
+        $set: { notes: 'Needs human reply: "Do you have hostel mess refund rules?"' },
+      }),
+      expect.any(Object)
+    );
+
+    // 2. While waiting for human (botPaused=needs_human), dropping a phone number saves Lead silently with no DM sent
+    vi.spyOn(Message, 'findOne').mockReturnValueOnce({ lean: vi.fn().mockResolvedValueOnce(null) } as never);
+    vi.spyOn(Conversation, 'findOneAndUpdate').mockResolvedValueOnce({
+      _id: convId,
+      igScopedUserId: 'user_oob',
+      botPaused: true,
+      pauseReason: 'needs_human',
+      lastUserMessageAt: new Date(),
+    } as never);
+    const resFollowup = await processDmJob(
+      { mid: 'in_oob_2', senderId: 'user_oob', text: 'Here is my number +91 9876543210' },
+      { getLlmProvider: vi.fn(), sendDm: sendDmMock }
+    );
+    expect(resFollowup).toEqual({ created: true, replied: false, pausedReason: 'needs_human' });
+    expect(sendDmMock).toHaveBeenCalledTimes(1);
+    expect(leadSpy).toHaveBeenLastCalledWith(
+      { conversationId: convId },
+      expect.objectContaining({ $set: { phone: '+91 9876543210' } }),
+      expect.any(Object)
+    );
+
+    // 3. Final LLM failure fallback sends polite wait-for-human message instead of staying silent
+    vi.spyOn(Message, 'findOne').mockReturnValueOnce({ lean: vi.fn().mockResolvedValueOnce(null) } as never);
+    vi.spyOn(Conversation, 'findOneAndUpdate').mockResolvedValueOnce({
+      _id: convId,
+      igScopedUserId: 'user_oob',
+      botPaused: false,
+      lastUserMessageAt: new Date(),
+    } as never);
+    const resFallback = await processDmJob(
+      { mid: 'in_err', senderId: 'user_oob', text: 'My portal login broke' },
+      {
+        getLlmProvider: () => ({
+          name: 'mock',
+          generateStructuredReply: vi.fn().mockRejectedValue(new Error('LLM rate limit')),
+        }),
+        sendDm: sendDmMock,
+      },
+      { retriesRemaining: false }
+    );
+    expect(resFallback).toEqual({ created: true, replied: true, pausedReason: 'needs_human' });
+    expect(sendDmMock).toHaveBeenLastCalledWith(
+      'user_oob',
+      expect.stringContaining('real counselor'),
+      undefined,
+      undefined
     );
   });
 });

@@ -38,7 +38,7 @@ export class GeminiProvider implements LlmProvider {
         systemInstruction: { parts: [{ text: input.systemPrompt }] },
         contents,
         generationConfig: {
-          temperature: 0.2,
+          temperature: 0.35,
           responseMimeType: 'application/json',
         },
       }),

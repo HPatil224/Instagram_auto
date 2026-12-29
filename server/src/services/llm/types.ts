@@ -32,11 +32,19 @@ export interface LlmProvider {
 }
 
 export function parseStructuredLlmJson(rawText: string): LlmStructuredReply {
-  const cleaned = rawText
+  let cleaned = rawText
     .trim()
     .replace(/^```(?:json)?\s*/i, '')
     .replace(/\s*```$/i, '')
     .trim();
+
+  if (!cleaned.startsWith('{')) {
+    const firstBrace = cleaned.indexOf('{');
+    const lastBrace = cleaned.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+    }
+  }
 
   const parsedJson = JSON.parse(cleaned) as unknown;
   return llmReplySchema.parse(parsedJson);

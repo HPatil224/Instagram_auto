@@ -9,7 +9,9 @@ export async function dispatchJob(job: IJob): Promise<void> {
       await processCommentJob(job.payload as unknown as CommentJobPayload);
       return;
     case 'PROCESS_DM':
-      await processDmJob(job.payload as unknown as DmJobPayload);
+      await processDmJob(job.payload as unknown as DmJobPayload, undefined, {
+        retriesRemaining: job.attempts < job.maxAttempts,
+      });
       return;
     case 'PUBLISH_POST':
       await processPublishPostJob(job.payload as unknown as PublishPostJobPayload, undefined, {

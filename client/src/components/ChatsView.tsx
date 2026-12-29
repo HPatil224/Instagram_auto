@@ -231,15 +231,27 @@ export function ChatsView({ selectedChatId, onSelectChat }: ChatsViewProps) {
                       </span>
                       <span
                         className={`inline-flex items-center gap-1 shrink-0 text-[10px] font-bold ${
-                          c.botPaused ? 'text-amber-600' : 'text-[#833AB4]'
+                          c.botPaused
+                            ? c.pauseReason === 'needs_human'
+                              ? 'text-[#E1306C]'
+                              : 'text-amber-600'
+                            : 'text-[#833AB4]'
                         }`}
                       >
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${
-                            c.botPaused ? 'bg-amber-500' : 'bg-emerald-500'
+                            c.botPaused
+                              ? c.pauseReason === 'needs_human'
+                                ? 'bg-[#E1306C] animate-pulse'
+                                : 'bg-amber-500'
+                              : 'bg-emerald-500'
                           }`}
                         />
-                        {c.botPaused ? 'Paused' : 'Auto'}
+                        {c.botPaused
+                          ? c.pauseReason === 'needs_human'
+                            ? 'Needs Human'
+                            : 'Paused'
+                          : 'Auto'}
                       </span>
                     </div>
                     <p className="mt-0.5 text-xs text-slate-600 line-clamp-1">
@@ -324,12 +336,24 @@ export function ChatsView({ selectedChatId, onSelectChat }: ChatsViewProps) {
             </header>
 
             {activeChat.botPaused && (
-              <div className="px-5 py-2 bg-amber-50 border-b border-amber-200/70 flex items-center gap-2 text-xs font-semibold text-amber-800">
-                <span className="h-2 w-2 rounded-full bg-amber-500" />
+              <div
+                className={`px-5 py-2 border-b flex items-center gap-2 text-xs font-semibold ${
+                  activeChat.pauseReason === 'needs_human'
+                    ? 'bg-pink-50 border-pink-200/80 text-[#C13584]'
+                    : 'bg-amber-50 border-amber-200/70 text-amber-800'
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    activeChat.pauseReason === 'needs_human'
+                      ? 'bg-[#E1306C] animate-pulse'
+                      : 'bg-amber-500'
+                  }`}
+                />
                 <span>
-                  Human takeover active
-                  {activeChat.pauseReason ? ` (${activeChat.pauseReason.replace('_', ' ')})` : ''} —
-                  AI replies are paused for this student.
+                  {activeChat.pauseReason === 'needs_human'
+                    ? 'Student is waiting for a real person — AI handed off this out-of-database issue. Reply manually below to respond and take over.'
+                    : `Human takeover active${activeChat.pauseReason ? ` (${activeChat.pauseReason.replace('_', ' ')})` : ''} — AI replies are paused for this student.`}
                 </span>
               </div>
             )}

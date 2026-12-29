@@ -36,7 +36,7 @@ export class GroqProvider implements LlmProvider {
       },
       body: JSON.stringify({
         model: this.model,
-        temperature: 0.2,
+        temperature: 0.35,
         response_format: { type: 'json_object' },
         messages,
       }),

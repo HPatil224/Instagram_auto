@@ -4,6 +4,7 @@ import {
   createLlmProvider,
   type LlmChatMessage,
   type LlmProvider,
+  type LlmStructuredReply,
 } from '../services/llm/index.js';
 import { sendInstagramDm } from '../services/meta/messaging.js';
 
@@ -43,9 +44,29 @@ const defaultDeps: DmProcessorDeps = {
   sendDm: sendInstagramDm,
 };
 
+export function extractQuickContactDetails(text: string): { phone?: string; email?: string } {
+  const result: { phone?: string; email?: string } = {};
+  const emailMatch = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+  if (emailMatch) {
+    result.email = emailMatch[0];
+  }
+  const phoneMatch = text.match(/(?:\+?\d[\d\s-]{8,14}\d)/);
+  if (phoneMatch) {
+    const digits = phoneMatch[0].replace(/\D/g, '');
+    if (digits.length >= 8 && digits.length <= 15) {
+      result.phone = phoneMatch[0].trim();
+    }
+  }
+  return result;
+}
+
+const HUMAN_HANDOFF_FALLBACK_REPLY =
+  "Thanks for reaching out to Apex JEE Academy! Please wait a moment — I'm passing your message to a real counselor who will reply to you right here shortly. Feel free to drop your phone number while you wait if you'd like a callback.";
+
 export async function processDmJob(
   payload: DmJobPayload,
-  deps: DmProcessorDeps = defaultDeps
+  deps: DmProcessorDeps = defaultDeps,
+  options?: { retriesRemaining?: boolean }
 ): Promise<{ created: boolean; replied: boolean; pausedReason?: string }> {
   const existingMsg = await Message.findOne({ mid: payload.mid }).lean();
   if (existingMsg) {
@@ -103,6 +124,24 @@ export async function processDmJob(
   );
 
   if (conversation.botPaused) {
+    if (conversation.pauseReason === 'needs_human') {
+      const quickContact = extractQuickContactDetails(payload.text);
+      if (quickContact.phone || quickContact.email) {
+        await Lead.findOneAndUpdate(
+          { conversationId: conversation._id },
+          {
+            $set: quickContact,
+            $setOnInsert: {
+              conversationId: conversation._id,
+              igScopedUserId: payload.senderId,
+              interest: 'Human Follow-up',
+              status: 'new',
+            },
+          },
+          { upsert: true, new: true }
+        );
+      }
+    }
     return { created: true, replied: false, pausedReason: conversation.pauseReason ?? 'paused' };
   }
 
@@ -132,20 +171,39 @@ export async function processDmJob(
     payload.contextType === 'story_reply'
       ? `[Context: User replied to or mentioned @apex_jee_academy in an Instagram Story] ${payload.text}`
       : payload.text;
-  const structured = await llm.generateStructuredReply({
-    systemPrompt,
-    history,
-    userMessage: promptInput,
-  });
 
-  // Upsert Lead if any contact/interest fields were extracted
+  let structured: LlmStructuredReply;
+  try {
+    structured = await llm.generateStructuredReply({
+      systemPrompt,
+      history,
+      userMessage: promptInput,
+    });
+  } catch (err: unknown) {
+    if (options?.retriesRemaining === true) {
+      throw err;
+    }
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn(`[DM Handoff Fallback] senderId=${payload.senderId} reason=${msg}`);
+    structured = {
+      reply: HUMAN_HANDOFF_FALLBACK_REPLY,
+      lead: extractQuickContactDetails(payload.text),
+      needs_human: true,
+    };
+  }
+
+  // Upsert Lead if any contact/interest fields were extracted, or log escalation for human follow-up
   const leadUpdate: Record<string, string> = {};
   if (structured.lead.name) leadUpdate.name = structured.lead.name;
   if (structured.lead.phone) leadUpdate.phone = structured.lead.phone;
   if (structured.lead.email) leadUpdate.email = structured.lead.email;
   if (structured.lead.interest) leadUpdate.interest = structured.lead.interest;
 
-  if (Object.keys(leadUpdate).length > 0) {
+  const hasExtractedFields = Object.keys(leadUpdate).length > 0;
+  if (hasExtractedFields || structured.needs_human) {
+    if (!hasExtractedFields && structured.needs_human) {
+      leadUpdate.notes = `Needs human reply: "${payload.text.slice(0, 140)}"`;
+    }
     await Lead.findOneAndUpdate(
       { conversationId: conversation._id },
       {
@@ -153,6 +211,7 @@ export async function processDmJob(
         $setOnInsert: {
           conversationId: conversation._id,
           igScopedUserId: payload.senderId,
+          ...(hasExtractedFields ? {} : { interest: 'Human Follow-up' }),
           status: 'new',
         },
       },
