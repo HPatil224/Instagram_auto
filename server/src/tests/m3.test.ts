@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Types } from 'mongoose';
-import { Conversation, KnowledgeEntry, Lead, Message } from '../models/index.js';
+import { Conversation, KnowledgeEntry, Lead, Message, SpamRuleConfig } from '../models/index.js';
 import { isWithin24Hours, processDmJob } from '../processors/dmProcessor.js';
 import { buildCoachingSystemPrompt, parseStructuredLlmJson } from '../services/llm/index.js';
 import * as enqueueModule from '../queue/enqueue.js';
@@ -77,6 +77,9 @@ describe('M3 LLM, Knowledge Base, Lead Capture & Handoff', () => {
         needs_human: true,
       }),
     };
+    vi.spyOn(SpamRuleConfig, 'findOne').mockReturnValue({
+      lean: vi.fn().mockResolvedValue(null),
+    } as never);
     const sendDmMock = vi.fn().mockResolvedValue({ ok: true, status: 200, data: { message_id: 'out_1' } });
 
     const res = await processDmJob(
@@ -126,6 +129,9 @@ describe('M3 LLM, Knowledge Base, Lead Capture & Handoff', () => {
     } as never);
 
     const sendDmMock = vi.fn();
+    vi.spyOn(SpamRuleConfig, 'findOne').mockReturnValue({
+      lean: vi.fn().mockResolvedValue(null),
+    } as never);
     const res = await processDmJob(
       { mid: 'in_2', senderId: 'user_2', text: 'Hello?' },
       {
@@ -219,6 +225,9 @@ describe('M3 LLM, Knowledge Base, Lead Capture & Handoff', () => {
       lean: vi.fn().mockResolvedValue({ _id: convId, botPaused: false }),
     } as never);
     vi.spyOn(Conversation, 'updateOne').mockResolvedValue({} as never);
+    vi.spyOn(SpamRuleConfig, 'findOne').mockReturnValue({
+      lean: vi.fn().mockResolvedValue(null),
+    } as never);
     const sendDmMock = vi.fn().mockResolvedValue({ ok: true, status: 200, data: { message_id: 'out_oob' } });
 
     const resOob = await processDmJob(
@@ -290,6 +299,97 @@ describe('M3 LLM, Knowledge Base, Lead Capture & Handoff', () => {
       expect.stringContaining('real counselor'),
       undefined,
       undefined
+    );
+  });
+
+  it('asks non-followers to follow first before answering DMs, then unlocks once followed', async () => {
+    const convId = new Types.ObjectId();
+
+    // Turn 1: Non-follower asks a question -> gated without calling LLM
+    vi.spyOn(Message, 'findOne').mockReturnValueOnce({ lean: vi.fn().mockResolvedValueOnce(null) } as never);
+    vi.spyOn(Conversation, 'findOneAndUpdate').mockResolvedValueOnce({
+      _id: convId,
+      igScopedUserId: 'non_follower_1',
+      botPaused: false,
+      lastUserMessageAt: new Date(),
+    } as never);
+    vi.spyOn(Message, 'create').mockResolvedValue({ _id: new Types.ObjectId() } as never);
+    vi.spyOn(Conversation, 'findById').mockReturnValue({
+      lean: vi.fn().mockResolvedValue({ _id: convId, botPaused: false }),
+    } as never);
+    vi.spyOn(Conversation, 'updateOne').mockResolvedValue({} as never);
+
+    const llmSpy = vi.fn().mockResolvedValue({
+      reply: 'Target Batch is ₹85,000/yr!',
+      lead: {},
+      needs_human: false,
+    });
+    const sendDmMock = vi.fn().mockResolvedValue({ ok: true, status: 200, data: { message_id: 'out_fg_1' } });
+
+    const resGate = await processDmJob(
+      { mid: 'dm_nf_1', senderId: 'non_follower_1', text: 'What are the fees?' },
+      {
+        getLlmProvider: () => ({ name: 'mock', generateStructuredReply: llmSpy }),
+        sendDm: sendDmMock,
+        getFollowGate: async () => ({
+          enabled: true,
+          message: 'Please follow @apex_jee_academy first!',
+        }),
+        checkFollowStatus: async () => ({
+          known: true,
+          follows: false,
+          username: 'student_a',
+        }),
+      }
+    );
+
+    expect(resGate).toEqual({ created: true, replied: true });
+    expect(llmSpy).not.toHaveBeenCalled();
+    expect(sendDmMock).toHaveBeenCalledWith(
+      'non_follower_1',
+      'Please follow @apex_jee_academy first!',
+      undefined,
+      [{ title: "I've Followed ✓", payload: "I've Followed" }]
+    );
+
+    // Turn 2: User follows and replies "I've Followed" -> checkFollowStatus returns true -> LLM unlocks answer
+    vi.spyOn(Message, 'findOne').mockReturnValueOnce({ lean: vi.fn().mockResolvedValueOnce(null) } as never);
+    vi.spyOn(Conversation, 'findOneAndUpdate').mockResolvedValueOnce({
+      _id: convId,
+      igScopedUserId: 'non_follower_1',
+      botPaused: false,
+      pendingUnlockText: 'Unlocked rule text: Fees ₹85,000/yr',
+      lastUserMessageAt: new Date(),
+    } as never);
+    vi.spyOn(KnowledgeEntry, 'find').mockReturnValue({ lean: vi.fn().mockResolvedValue([]) } as never);
+    vi.spyOn(Message, 'find').mockReturnValue({
+      sort: vi.fn().mockReturnValue({
+        limit: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue([]) }),
+      }),
+    } as never);
+
+    const resUnlocked = await processDmJob(
+      { mid: 'dm_nf_2', senderId: 'non_follower_1', text: "I've Followed" },
+      {
+        getLlmProvider: () => ({ name: 'mock', generateStructuredReply: llmSpy }),
+        sendDm: sendDmMock,
+        getFollowGate: async () => ({
+          enabled: true,
+          message: 'Please follow @apex_jee_academy first!',
+        }),
+        checkFollowStatus: async () => ({
+          known: true,
+          follows: true,
+          username: 'student_a',
+        }),
+      }
+    );
+
+    expect(resUnlocked).toEqual({ created: true, replied: true });
+    expect(llmSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userMessage: expect.stringContaining('Unlocked rule text: Fees ₹85,000/yr'),
+      })
     );
   });
 });

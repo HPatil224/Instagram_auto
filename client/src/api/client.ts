@@ -4,6 +4,7 @@ import type {
   CommentEventItem,
   DeliveryActionType,
   DeliveryLogItem,
+  FollowGateConfig,
   IceBreakerItem,
   JobItem,
   KeywordRuleItem,
@@ -246,6 +247,15 @@ export const api = {
   },
   saveSpamShield(config: SpamShieldConfig) {
     return apiFetch<{ config: SpamShieldConfig }>('/api/automation/spam-shield', {
+      method: 'PUT',
+      body: JSON.stringify(config),
+    });
+  },
+  getFollowGate() {
+    return apiFetch<{ config: FollowGateConfig }>('/api/automation/follow-gate');
+  },
+  saveFollowGate(config: FollowGateConfig) {
+    return apiFetch<{ config: FollowGateConfig }>('/api/automation/follow-gate', {
       method: 'PUT',
       body: JSON.stringify(config),
     });

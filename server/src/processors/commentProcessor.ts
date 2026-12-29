@@ -4,6 +4,10 @@ import {
   sendPrivateReplyForComment,
   sendPublicCommentReply,
 } from '../services/meta/comments.js';
+import {
+  checkUserFollowsBusiness,
+  getFollowGateConfig,
+} from '../services/meta/messaging.js';
 import { findMatchingRule, pickPublicReplyTemplate } from '../services/ruleMatcher.js';
 
 export interface CommentJobPayload {
@@ -42,6 +46,8 @@ export interface CommentProcessorDeps {
   sendPrivateReplyForComment: typeof sendPrivateReplyForComment;
   hideInstagramComment: typeof hideInstagramComment;
   isSpamComment: typeof isSpamComment;
+  getFollowGate: typeof getFollowGateConfig;
+  checkFollowStatus: typeof checkUserFollowsBusiness;
 }
 
 const defaultCommentDeps: CommentProcessorDeps = {
@@ -50,6 +56,8 @@ const defaultCommentDeps: CommentProcessorDeps = {
   sendPrivateReplyForComment,
   hideInstagramComment,
   isSpamComment,
+  getFollowGate: getFollowGateConfig,
+  checkFollowStatus: checkUserFollowsBusiness,
 };
 
 export async function processCommentJob(
@@ -127,7 +135,18 @@ export async function processCommentJob(
 
   let privateStatus: 'sent' | 'skipped' | 'failed' = 'skipped';
   if (isWithinSevenDays(commentDate)) {
-    const privateRes = await resolved.sendPrivateReplyForComment(payload.commentId, rule.privateReplyText);
+    const [followGate, followStatus] = await Promise.all([
+      resolved.getFollowGate(),
+      resolved.checkFollowStatus(payload.fromId),
+    ]);
+    const shouldGateComment =
+      followGate.enabled && (!followStatus.known || followStatus.follows === false);
+
+    const dmText = shouldGateComment
+      ? `Hey! 👋 Thanks for commenting on @apex_jee_academy! Please follow our Instagram account first, then reply "Followed" right here in DM to unlock "${rule.name}".`
+      : rule.privateReplyText;
+
+    const privateRes = await resolved.sendPrivateReplyForComment(payload.commentId, dmText);
     privateStatus = privateRes.ok ? 'sent' : 'failed';
 
     if (privateRes.ok && privateRes.data?.recipient_id) {
@@ -136,7 +155,8 @@ export async function processCommentJob(
         {
           $set: {
             ...(payload.fromUsername ? { username: payload.fromUsername } : {}),
-            lastMessagePreview: rule.privateReplyText.slice(0, 120),
+            lastMessagePreview: dmText.slice(0, 120),
+            ...(shouldGateComment ? { pendingUnlockText: rule.privateReplyText } : {}),
           },
           $setOnInsert: {
             igScopedUserId: privateRes.data.recipient_id,
@@ -151,7 +171,7 @@ export async function processCommentJob(
         ...(privateRes.data.message_id ? { mid: privateRes.data.message_id } : {}),
         direction: 'outbound',
         senderType: 'bot',
-        text: rule.privateReplyText,
+        text: dmText,
         replyToCommentId: payload.commentId,
         status: 'sent',
       });

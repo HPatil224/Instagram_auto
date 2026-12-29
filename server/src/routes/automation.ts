@@ -39,6 +39,11 @@ const spamSchema = z.object({
   blockedTerms: z.array(z.string().trim().min(1)).max(50),
 });
 
+const followGateSchema = z.object({
+  enabled: z.boolean(),
+  message: z.string().trim().min(10).max(500),
+});
+
 export interface AutomationRouterDeps {
   getProfile: typeof getMessengerProfile;
   saveIceBreakers: typeof setIceBreakers;
@@ -129,6 +134,44 @@ export function createAutomationRouter(deps: AutomationRouterDeps = defaultDeps)
     ).lean();
 
     res.json({ config: updated });
+  });
+
+  router.get('/automation/follow-gate', async (_req, res) => {
+    const cfg =
+      (await SpamRuleConfig.findOne({ key: 'default' }).lean()) ??
+      (await SpamRuleConfig.create({ key: 'default' })).toObject();
+    res.json({
+      config: {
+        enabled: cfg.followGateEnabled ?? true,
+        message: cfg.followGateMessage,
+      },
+    });
+  });
+
+  router.put('/automation/follow-gate', async (req, res) => {
+    const parsed = followGateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid follow gate settings.' });
+      return;
+    }
+
+    const updated = await SpamRuleConfig.findOneAndUpdate(
+      { key: 'default' },
+      {
+        $set: {
+          followGateEnabled: parsed.data.enabled,
+          followGateMessage: parsed.data.message,
+        },
+      },
+      { upsert: true, new: true }
+    ).lean();
+
+    res.json({
+      config: {
+        enabled: updated.followGateEnabled ?? true,
+        message: updated.followGateMessage,
+      },
+    });
   });
 
   return router;

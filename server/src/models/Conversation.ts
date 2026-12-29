@@ -7,6 +7,7 @@ export interface IConversation extends Document {
   pauseReason?: 'manual_reply' | 'needs_human' | 'operator';
   lastUserMessageAt?: Date;
   lastMessagePreview?: string;
+  pendingUnlockText?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -19,6 +20,7 @@ const conversationSchema = new Schema<IConversation>(
     pauseReason: { type: String, enum: ['manual_reply', 'needs_human', 'operator'] },
     lastUserMessageAt: { type: Date },
     lastMessagePreview: { type: String },
+    pendingUnlockText: { type: String },
   },
   { timestamps: true }
 );

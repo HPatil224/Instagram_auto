@@ -149,6 +149,11 @@ export interface SpamShieldConfig {
   blockedTerms: string[];
 }
 
+export interface FollowGateConfig {
+  enabled: boolean;
+  message: string;
+}
+
 export interface AnalyticsResponse {
   instagram: {
     profile: {

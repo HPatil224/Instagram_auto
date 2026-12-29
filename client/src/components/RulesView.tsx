@@ -45,13 +45,20 @@ export function RulesView() {
   const [newSpamTerm, setNewSpamTerm] = useState('');
   const [spamTestInput, setSpamTestInput] = useState('Check out free crypto followers!');
 
+  const [followGateEnabled, setFollowGateEnabled] = useState(true);
+  const [followGateMessage, setFollowGateMessage] = useState(
+    "Hey! 👋 Thanks for reaching out to @apex_jee_academy. Please follow our Instagram page first to unlock batch fees, timings & AI counseling — then tap \"I've Followed ✓\" or message us again here!"
+  );
+  const [simIsFollower, setSimIsFollower] = useState(false);
+
   const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   async function loadAll() {
-    const [rRes, kRes, spamRes] = await Promise.all([
+    const [rRes, kRes, spamRes, fgRes] = await Promise.all([
       api.getRules(),
       api.getKnowledge(),
       api.getSpamShield(),
+      api.getFollowGate(),
     ]);
     setRules(rRes.rules);
     if (rRes.rules.length > 0 && !selectedRuleId) {
@@ -63,6 +70,8 @@ export function RulesView() {
     }
     setSpamEnabled(spamRes.config.enabled);
     setSpamTerms(spamRes.config.blockedTerms);
+    setFollowGateEnabled(fgRes.config.enabled);
+    setFollowGateMessage(fgRes.config.message);
 
     try {
       const mp = await api.getMessengerProfile();
@@ -123,6 +132,18 @@ export function RulesView() {
       setBanner({ type: 'ok', text: 'Persistent Menu synced to Instagram!' });
     } catch (err) {
       setBanner({ type: 'err', text: err instanceof Error ? err.message : 'Menu sync failed' });
+    }
+  }
+
+  async function handleSaveFollowGate(nextEnabled = followGateEnabled, nextMsg = followGateMessage) {
+    setBanner(null);
+    try {
+      const res = await api.saveFollowGate({ enabled: nextEnabled, message: nextMsg });
+      setFollowGateEnabled(res.config.enabled);
+      setFollowGateMessage(res.config.message);
+      setBanner({ type: 'ok', text: 'Follow Gate settings saved.' });
+    } catch (err) {
+      setBanner({ type: 'err', text: err instanceof Error ? err.message : 'Save failed' });
     }
   }
 
@@ -210,9 +231,9 @@ export function RulesView() {
     {
       id: 'menu',
       step: '03',
-      title: 'DM Menu & Starters',
-      sub: 'Ice Breakers & IG Persistent Menu',
-      badge: `${iceBreakers.length} starters`,
+      title: 'Follow Gate & DM Menu',
+      sub: 'Follow check, Ice Breakers & Menu',
+      badge: followGateEnabled ? 'Follow Gate ON' : `${iceBreakers.length} starters`,
     },
     {
       id: 'knowledge',
@@ -521,76 +542,141 @@ export function RulesView() {
         </div>
       )}
 
-      {/* STAGE 3: Interactive DM Starters & Menu + Live IG Phone Mockup */}
+      {/* STAGE 3: Follow Gate, DM Starters & Menu + Live IG Phone Mockup */}
       {stage === 'menu' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-fade-up">
-          <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-5">
-            <section className="studio-card rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-extrabold text-slate-900">DM Ice Breakers</h2>
-                <span className="text-[11px] font-bold text-[#833AB4]">Max 4</span>
+          <div className="lg:col-span-7 space-y-5">
+            {/* Follow Gate Editor */}
+            <section className="studio-card rounded-2xl p-5 space-y-3 border-l-4 border-[#E1306C]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-extrabold text-slate-900">
+                    Follow Gate (Ask to Follow First)
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Uses Meta&apos;s <code className="font-mono text-[#833AB4]">is_user_follow_business</code> check on DMs before unlocking AI replies.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !followGateEnabled;
+                    setFollowGateEnabled(next);
+                    void handleSaveFollowGate(next, followGateMessage);
+                  }}
+                  className={`rounded-full px-3.5 py-1 text-xs font-bold transition ${
+                    followGateEnabled
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {followGateEnabled ? 'Follow Gate Enabled' : 'Follow Gate Off'}
+                </button>
               </div>
-              <div className="space-y-2">
-                {iceBreakers.map((ib, idx) => (
-                  <input
-                    key={idx}
-                    type="text"
-                    value={ib.question}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setIceBreakers((prev) =>
-                        prev.map((item, i) => (i === idx ? { ...item, question: val } : item))
-                      );
-                    }}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-900 focus:border-[#E1306C] focus:bg-white focus:outline-none"
-                  />
-                ))}
+              <textarea
+                rows={3}
+                value={followGateMessage}
+                onChange={(e) => setFollowGateMessage(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-[#E1306C] focus:bg-white focus:outline-none"
+              />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => void handleSaveFollowGate()}
+                  className="rounded-xl ig-gradient px-4 py-2 text-xs font-bold text-white hover:brightness-110 transition"
+                >
+                  Save Follow Gate Message
+                </button>
               </div>
-              <button
-                onClick={() => void handleSyncIceBreakers()}
-                className="w-full rounded-xl bg-purple-50 text-[#833AB4] hover:bg-[#833AB4] hover:text-white py-2.5 text-xs font-bold transition"
-              >
-                Sync Ice Breakers to IG
-              </button>
             </section>
 
-            <section className="studio-card rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-extrabold text-slate-900">Persistent Menu</h2>
-                <span className="text-[11px] font-bold text-[#E1306C]">In-thread</span>
-              </div>
-              <div className="space-y-2">
-                {menuItems.map((item, idx) => (
-                  <input
-                    key={idx}
-                    type="text"
-                    value={item.title}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setMenuItems((prev) =>
-                        prev.map((m, i) => (i === idx ? { ...m, title: val } : m))
-                      );
-                    }}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-900 focus:border-[#E1306C] focus:bg-white focus:outline-none"
-                  />
-                ))}
-              </div>
-              <button
-                onClick={() => void handleSyncMenu()}
-                className="w-full rounded-xl ig-gradient hover:brightness-110 py-2.5 text-xs font-bold text-white transition"
-              >
-                Sync Menu to IG
-              </button>
-            </section>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <section className="studio-card rounded-2xl p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-extrabold text-slate-900">DM Ice Breakers</h2>
+                  <span className="text-[11px] font-bold text-[#833AB4]">Max 4</span>
+                </div>
+                <div className="space-y-2">
+                  {iceBreakers.map((ib, idx) => (
+                    <input
+                      key={idx}
+                      type="text"
+                      value={ib.question}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setIceBreakers((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, question: val } : item))
+                        );
+                      }}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-900 focus:border-[#E1306C] focus:bg-white focus:outline-none"
+                    />
+                  ))}
+                </div>
+                <button
+                  onClick={() => void handleSyncIceBreakers()}
+                  className="w-full rounded-xl bg-purple-50 text-[#833AB4] hover:bg-[#833AB4] hover:text-white py-2.5 text-xs font-bold transition"
+                >
+                  Sync Ice Breakers to IG
+                </button>
+              </section>
+
+              <section className="studio-card rounded-2xl p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-extrabold text-slate-900">Persistent Menu</h2>
+                  <span className="text-[11px] font-bold text-[#E1306C]">In-thread</span>
+                </div>
+                <div className="space-y-2">
+                  {menuItems.map((item, idx) => (
+                    <input
+                      key={idx}
+                      type="text"
+                      value={item.title}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setMenuItems((prev) =>
+                          prev.map((m, i) => (i === idx ? { ...m, title: val } : m))
+                        );
+                      }}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-900 focus:border-[#E1306C] focus:bg-white focus:outline-none"
+                    />
+                  ))}
+                </div>
+                <button
+                  onClick={() => void handleSyncMenu()}
+                  className="w-full rounded-xl ig-gradient hover:brightness-110 py-2.5 text-xs font-bold text-white transition"
+                >
+                  Sync Menu to IG
+                </button>
+              </section>
+            </div>
           </div>
 
           {/* Live Interactive IG DM Preview */}
-          <aside className="lg:col-span-5 studio-card rounded-2xl p-5">
-            <div className="flex items-center justify-between mb-3">
+          <aside className="lg:col-span-5 studio-card rounded-2xl p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-extrabold text-slate-800">
                 Interactive Instagram DM Preview
               </span>
-              <span className="text-[11px] font-semibold text-[#E1306C]">Tap buttons below</span>
+              <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-[10px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setSimIsFollower(false)}
+                  className={`rounded-md px-2 py-1 transition ${
+                    !simIsFollower ? 'bg-white text-[#E1306C] shadow-sm' : 'text-slate-500'
+                  }`}
+                >
+                  Not Following
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSimIsFollower(true)}
+                  className={`rounded-md px-2 py-1 transition ${
+                    simIsFollower ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'
+                  }`}
+                >
+                  Following ✓
+                </button>
+              </div>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden">
@@ -606,17 +692,32 @@ export function RulesView() {
                 </div>
               </div>
 
-              <div className="p-4 space-y-3 min-h-[210px] flex flex-col justify-between">
+              <div className="p-4 space-y-3 min-h-[240px] flex flex-col justify-between">
                 <div className="space-y-2">
                   {previewTapped ? (
                     <>
                       <div className="ml-auto max-w-[82%] rounded-2xl ig-gradient px-3.5 py-2 text-xs font-medium text-white">
                         {previewTapped}
                       </div>
-                      <div className="max-w-[85%] rounded-2xl bg-white border border-slate-200 px-3.5 py-2 text-xs text-slate-800">
-                        Thanks! Apex AI replies immediately using our grounded Knowledge Base &amp; saves
-                        your inquiry.
-                      </div>
+                      {followGateEnabled && !simIsFollower ? (
+                        <div className="space-y-2">
+                          <div className="max-w-[88%] rounded-2xl bg-white border border-pink-200 px-3.5 py-2 text-xs text-slate-800">
+                            {followGateMessage}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSimIsFollower(true)}
+                            className="rounded-full bg-pink-50 border border-[#E1306C]/30 px-3 py-1 text-[11px] font-bold text-[#E1306C] hover:bg-[#E1306C] hover:text-white transition"
+                          >
+                            I&apos;ve Followed ✓
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="max-w-[85%] rounded-2xl bg-white border border-slate-200 px-3.5 py-2 text-xs text-slate-800">
+                          Thanks! Verified follower — Apex AI shares instant batch fees, timings &amp;
+                          answers directly from our Knowledge Base!
+                        </div>
+                      )}
                     </>
                   ) : (
                     <div className="space-y-1.5">

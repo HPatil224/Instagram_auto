@@ -6,7 +6,11 @@ import {
   type LlmProvider,
   type LlmStructuredReply,
 } from '../services/llm/index.js';
-import { sendInstagramDm } from '../services/meta/messaging.js';
+import {
+  checkUserFollowsBusiness,
+  getFollowGateConfig,
+  sendInstagramDm,
+} from '../services/meta/messaging.js';
 
 export interface DmJobPayload {
   mid: string;
@@ -37,12 +41,18 @@ export function isWithin24Hours(lastUserMessageAt?: Date | string, now = new Dat
 export interface DmProcessorDeps {
   getLlmProvider: () => LlmProvider;
   sendDm: typeof sendInstagramDm;
+  getFollowGate: typeof getFollowGateConfig;
+  checkFollowStatus: typeof checkUserFollowsBusiness;
 }
 
 const defaultDeps: DmProcessorDeps = {
   getLlmProvider: createLlmProvider,
   sendDm: sendInstagramDm,
+  getFollowGate: getFollowGateConfig,
+  checkFollowStatus: checkUserFollowsBusiness,
 };
+
+const FOLLOWED_QUICK_REPLIES = [{ title: "I've Followed ✓", payload: "I've Followed" }];
 
 export function extractQuickContactDetails(text: string): { phone?: string; email?: string } {
   const result: { phone?: string; email?: string } = {};
@@ -65,9 +75,10 @@ const HUMAN_HANDOFF_FALLBACK_REPLY =
 
 export async function processDmJob(
   payload: DmJobPayload,
-  deps: DmProcessorDeps = defaultDeps,
+  deps: Partial<DmProcessorDeps> = {},
   options?: { retriesRemaining?: boolean }
 ): Promise<{ created: boolean; replied: boolean; pausedReason?: string }> {
+  const resolvedDeps: DmProcessorDeps = { ...defaultDeps, ...deps };
   const existingMsg = await Message.findOne({ mid: payload.mid }).lean();
   if (existingMsg) {
     const alreadyReplied = await Message.findOne({
@@ -149,6 +160,49 @@ export async function processDmJob(
     return { created: true, replied: false, pausedReason: 'outside_24h_window' };
   }
 
+  const [followGate, followStatus] = await Promise.all([
+    resolvedDeps.getFollowGate(),
+    resolvedDeps.checkFollowStatus(payload.senderId),
+  ]);
+
+  if (followGate.enabled && followStatus.known && followStatus.follows === false) {
+    const freshBeforeGate = await Conversation.findById(conversation._id).lean();
+    if (freshBeforeGate?.botPaused) {
+      return {
+        created: true,
+        replied: false,
+        pausedReason: freshBeforeGate.pauseReason ?? 'paused',
+      };
+    }
+
+    const gateRes = await resolvedDeps.sendDm(
+      payload.senderId,
+      followGate.message,
+      undefined,
+      FOLLOWED_QUICK_REPLIES
+    );
+    await Message.create({
+      conversationId: conversation._id,
+      ...(gateRes.data?.message_id ? { mid: gateRes.data.message_id } : {}),
+      direction: 'outbound',
+      senderType: 'bot',
+      text: followGate.message,
+      status: gateRes.ok ? 'sent' : 'failed',
+    });
+    await Conversation.updateOne(
+      { _id: conversation._id },
+      {
+        $set: {
+          ...(followStatus.username && !conversation.username
+            ? { username: followStatus.username }
+            : {}),
+          lastMessagePreview: followGate.message.slice(0, 120),
+        },
+      }
+    );
+    return { created: true, replied: gateRes.ok };
+  }
+
   const [kbEntries, recentMessages] = await Promise.all([
     KnowledgeEntry.find({ isActive: true }).lean(),
     Message.find({
@@ -166,11 +220,17 @@ export async function processDmJob(
   }));
 
   const systemPrompt = buildCoachingSystemPrompt(kbEntries);
-  const llm = deps.getLlmProvider();
-  const promptInput =
+  const llm = resolvedDeps.getLlmProvider();
+  const isFollowConfirm = /^(?:followed|i'?ve followed|done|yes|ok)\b/i.test(payload.text.trim());
+  let promptInput =
     payload.contextType === 'story_reply'
       ? `[Context: User replied to or mentioned @apex_jee_academy in an Instagram Story] ${payload.text}`
       : payload.text;
+  if (conversation.pendingUnlockText) {
+    promptInput = `[Context: User now follows @apex_jee_academy. Share these unlocked rule details clearly and also respond to their message: ${conversation.pendingUnlockText}] ${promptInput}`;
+  } else if (isFollowConfirm && history.length > 0) {
+    promptInput = `[Context: User just confirmed following @apex_jee_academy. Answer their earlier question from conversation history helpfuly now!] ${promptInput}`;
+  }
 
   let structured: LlmStructuredReply;
   try {
@@ -225,7 +285,7 @@ export async function processDmJob(
     return { created: true, replied: false, pausedReason: freshConv.pauseReason ?? 'paused' };
   }
 
-  const sendRes = await deps.sendDm(
+  const sendRes = await resolvedDeps.sendDm(
     payload.senderId,
     structured.reply,
     undefined,
@@ -242,12 +302,21 @@ export async function processDmJob(
 
   const convUpdates: Record<string, unknown> = {
     lastMessagePreview: structured.reply.slice(0, 120),
+    ...(followStatus.username && !conversation.username
+      ? { username: followStatus.username }
+      : {}),
   };
   if (structured.needs_human) {
     convUpdates.botPaused = true;
     convUpdates.pauseReason = 'needs_human';
   }
-  await Conversation.updateOne({ _id: conversation._id }, { $set: convUpdates });
+  await Conversation.updateOne(
+    { _id: conversation._id },
+    {
+      $set: convUpdates,
+      ...(conversation.pendingUnlockText ? { $unset: { pendingUnlockText: '' } } : {}),
+    }
+  );
 
   return {
     created: true,

@@ -126,4 +126,40 @@ describe('M2 Keyword Rules, Public/Private Reply & Idempotency', () => {
       })
     );
   });
+
+  it('sends Follow Gate unlock reply for non-following commenter when enabled, and full rule text for verified follower', async () => {
+    const rule = makeRule({ _id: new Types.ObjectId(), name: 'JEE Batch Details & Fees' });
+    vi.spyOn(SpamRuleConfig, 'findOne').mockReturnValue({
+      lean: vi.fn().mockResolvedValue(null),
+    } as never);
+    vi.spyOn(CommentEvent, 'create').mockResolvedValue({ _id: new Types.ObjectId() } as never);
+    vi.spyOn(CommentEvent, 'updateOne').mockResolvedValue({} as never);
+
+    const publicMock = vi.fn().mockResolvedValue({ ok: true, status: 200, data: { id: 'rep_fg' } });
+    const privateMock = vi.fn().mockResolvedValue({ ok: true, status: 200, data: { message_id: 'dm_fg' } });
+
+    await processCommentJob(
+      { commentId: 'c_nf', mediaId: 'm_1', fromId: 'u_nf', text: 'DETAILS', source: 'webhook' },
+      {
+        findMatchingRule: vi.fn().mockResolvedValue(rule),
+        sendPublicCommentReply: publicMock,
+        sendPrivateReplyForComment: privateMock,
+        getFollowGate: async () => ({ enabled: true, message: 'Follow first!' }),
+        checkFollowStatus: async () => ({ known: true, follows: false }),
+      }
+    );
+    expect(privateMock).toHaveBeenCalledWith('c_nf', expect.stringContaining('Please follow our Instagram account first'));
+
+    await processCommentJob(
+      { commentId: 'c_f', mediaId: 'm_1', fromId: 'u_f', text: 'DETAILS', source: 'webhook' },
+      {
+        findMatchingRule: vi.fn().mockResolvedValue(rule),
+        sendPublicCommentReply: publicMock,
+        sendPrivateReplyForComment: privateMock,
+        getFollowGate: async () => ({ enabled: true, message: 'Follow first!' }),
+        checkFollowStatus: async () => ({ known: true, follows: true }),
+      }
+    );
+    expect(privateMock).toHaveBeenLastCalledWith('c_f', 'Here are the JEE details.');
+  });
 });

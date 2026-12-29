@@ -7,4 +7,8 @@ export { Lead, type ILead } from './Lead.js';
 export { ScheduledPost, type IScheduledPost, type IMediaItem } from './ScheduledPost.js';
 export { Job, type IJob, type JobType } from './Job.js';
 export { DeliveryLog, type IDeliveryLog, type DeliveryActionType } from './DeliveryLog.js';
-export { SpamRuleConfig, type ISpamRuleConfig } from './SpamRuleConfig.js';
+export {
+  SpamRuleConfig,
+  DEFAULT_FOLLOW_GATE_MESSAGE,
+  type ISpamRuleConfig,
+} from './SpamRuleConfig.js';

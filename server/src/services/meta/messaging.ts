@@ -1,4 +1,5 @@
 import { loadEnv } from '../../config/env.js';
+import { DEFAULT_FOLLOW_GATE_MESSAGE, SpamRuleConfig } from '../../models/index.js';
 import { MetaGraphClient, type MetaApiResult } from './client.js';
 import { recordDeliveryLog } from './comments.js';
 
@@ -48,6 +49,61 @@ export interface PolledDmMessage {
 export interface PolledConversation {
   id: string;
   messages?: { data?: PolledDmMessage[] };
+}
+
+export interface FollowCheckResult {
+  known: boolean;
+  follows: boolean | null;
+  username?: string;
+  name?: string;
+  error?: string;
+}
+
+export async function checkUserFollowsBusiness(
+  igScopedUserId: string,
+  client?: MetaGraphClient
+): Promise<FollowCheckResult> {
+  const env = loadEnv();
+  if (!env.META_ACCESS_TOKEN && !client) {
+    return { known: false, follows: null, error: 'Missing META_ACCESS_TOKEN' };
+  }
+
+  const resolvedClient = client ?? new MetaGraphClient();
+  const res = await resolvedClient.request<{
+    id?: string;
+    name?: string;
+    username?: string;
+    is_user_follow_business?: boolean;
+  }>(`${igScopedUserId}`, {
+    query: {
+      fields: 'name,username,is_user_follow_business',
+    },
+  });
+
+  if (!res.ok || typeof res.data?.is_user_follow_business !== 'boolean') {
+    return {
+      known: false,
+      follows: null,
+      username: res.data?.username,
+      name: res.data?.name,
+      error: res.error ?? 'Follow status unavailable',
+    };
+  }
+
+  return {
+    known: true,
+    follows: res.data.is_user_follow_business,
+    username: res.data.username,
+    name: res.data.name,
+  };
+}
+
+export async function getFollowGateConfig(): Promise<{ enabled: boolean; message: string }> {
+  const cfg = await SpamRuleConfig.findOne({ key: 'default' }).lean();
+  return {
+    enabled: cfg?.followGateEnabled ?? true,
+    message: cfg?.followGateMessage || DEFAULT_FOLLOW_GATE_MESSAGE,
+  };
 }
 
 export async function fetchInstagramConversations(
